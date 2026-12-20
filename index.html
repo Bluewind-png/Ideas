@@ -482,7 +482,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220175047";
+const APP_VERSION = "20261220175606";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -521,6 +521,8 @@ function makeBackend(){
     return{
       live:true,ready,
       get uid(){return auth&&auth.currentUser?auth.currentUser.uid:null},
+      authErr:null,
+      waitAuth:()=>auth?new Promise(res=>{if(auth.currentUser)return res(auth.currentUser.uid);const t=setTimeout(()=>{u();res(null)},12000);const u=auth.onAuthStateChanged(x=>{if(x){clearTimeout(t);u();res(x.uid)}});auth.signInAnonymously().catch(e=>{console.warn(e)})}):Promise.resolve(null),
       token:async()=>auth&&auth.currentUser?auth.currentUser.getIdToken():null,
       on(p,cb){const r=db.ref(p),h=s=>cb(s.val());r.on('value',h,e=>console.warn('sin permiso',p,e&&e.code));return()=>r.off('value',h)},
       get:async p=>(await db.ref(p).get()).val(),
@@ -538,7 +540,7 @@ function makeBackend(){
     const last=ks[ks.length-1];if(v===null||v===undefined)delete o[last];else o[last]=v};
   const fire=()=>{ls.set('mm.localdb',T);L.slice().forEach(l=>l.cb(clone(at(l.p))))};
   return{
-    live:false,ready:Promise.resolve(null),uid:null,token:async()=>null,
+    live:false,ready:Promise.resolve(null),uid:null,token:async()=>null,waitAuth:async()=>null,
     on(p,cb){const l={p,cb};L.push(l);setTimeout(()=>cb(clone(at(p))));return()=>{const i=L.indexOf(l);if(i>-1)L.splice(i,1)}},
     get:async p=>clone(at(p)),
     set:async(p,v)=>{put(p,clone(v));fire()},
@@ -1378,8 +1380,10 @@ $('profF').addEventListener('submit',async e=>{
   if(!name||!/^[\p{L}\p{N}]{1,3}$/u.test(ini)){$('profErr').textContent='Las iniciales deben ser de 1 a 3 letras o números, sin espacios.';return}
   const c=profCode;
   if(profMode==='request'){
-    try{await B.set(`maps/${c}/req/${UID()}`,{name,ini,color:selColor,t:Date.now()});hideKb()}
-    catch(err){$('profErr').textContent='No se pudo enviar la solicitud. Revisa tu conexión.'}
+    try{if(B.live&&!B.uid)await B.waitAuth();
+      if(B.live&&!B.uid){$('profErr').textContent='No se pudo iniciar la sesión segura. Cierra y vuelve a abrir la página e inténtalo de nuevo.';return}
+      await B.set(`maps/${c}/req/${UID()}`,{name,ini,color:selColor,t:Date.now()});hideKb();showRequest(c,{name:$('reqMap').textContent})}
+    catch(err){console.warn(err);$('profErr').textContent='No se pudo enviar la solicitud. Revisa tu conexión. ('+((err&&(err.code||err.message))||'error')+')'}
     return;
   }
   const key=ini.toUpperCase(),mid=profMid||rid(8);
