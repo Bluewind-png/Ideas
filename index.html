@@ -279,7 +279,7 @@ body.focusing #routeBar{display:none}
   <div id="right" class="card">
     <div id="cash" class="disp">$0</div>
     <div class="lbl" id="count">0 misiones</div>
-    <button id="teamBtn" aria-label="Equipo y compartir"><span class="mini" id="mini"></span><span id="mapName">Mapa</span> ›</button>
+    <button id="teamBtn" aria-label="Equipo y compartir"><span class="mini" id="mini"></span><span id="mapName" data-nt>Mapa</span> ›</button>
   </div>
 </div>
 
@@ -294,7 +294,7 @@ body.focusing #routeBar{display:none}
     <button class="ghost" type="button" id="cancelPlace">Cancelar</button>
   </div>
 </div>
-<div id="preview" class="card"><b id="pvN"></b><span id="pvA"></span><div class="row"><button class="ghost" type="button" id="pvNo" style="flex:1">Ver otra</button><button class="btn main" type="button" id="pvYes" style="height:46px;font-size:13px">SÍ, ESTE LUGAR</button></div></div>
+<div id="preview" class="card"><b id="pvN" data-nt></b><span id="pvA"></span><div class="row"><button class="ghost" type="button" id="pvNo" style="flex:1">Ver otra</button><button class="btn main" type="button" id="pvYes" style="height:46px;font-size:13px">SÍ, ESTE LUGAR</button></div></div>
 <div id="routeBar" class="card"><b>RUTA ACTIVA<span id="rtInfo">Calculando…</span></b><button id="rtFit" aria-label="Ver ruta completa"><i class="ti ti-route"></i></button><button id="rtX" aria-label="Quitar ruta">×</button></div>
 <div id="dim"></div>
 
@@ -340,7 +340,7 @@ body.focusing #routeBar{display:none}
 <div id="detS" class="sheet card" role="dialog" aria-label="Detalle de misión">
   <button class="close" data-close aria-label="Cerrar">×</button>
   <div class="lbl" id="dKind">MISIÓN</div>
-  <h2 class="disp" id="dT"></h2>
+  <h2 class="disp" id="dT" data-nt></h2>
   <div class="info" id="dInfo"></div>
   <div class="acts" id="dActs"></div>
   <p class="foot" id="dFoot"></p>
@@ -359,7 +359,7 @@ body.focusing #routeBar{display:none}
 <div id="teamS" class="sheet card" role="dialog" aria-label="Equipo">
   <button class="close" data-close aria-label="Cerrar">×</button>
   <div class="lbl">MAPA COMPARTIDO</div>
-  <h2 class="disp grad" id="tName">MAPA</h2>
+  <h2 class="disp grad" id="tName" data-nt>MAPA</h2>
   <div class="codebox"><code id="tCode">----------</code><button class="btn" id="shareBtn" style="height:46px;box-shadow:none">Compartir</button></div>
   <p class="note">Quien abra el enlace o escriba este código entra a este mapa. Compártelo solo con tu grupo.</p>
   <div class="f"><span class="lbl">MARCADOR</span><div class="board" id="board"></div></div>
@@ -375,6 +375,7 @@ body.focusing #routeBar{display:none}
 <div id="meS" class="sheet card" role="dialog" aria-label="Mi perfil">
   <button class="close" data-close aria-label="Cerrar">×</button>
   <h2 class="disp grad">AJUSTES</h2>
+  <div class="f"><span class="lbl">IDIOMA</span><div class="fonts" id="langPick"></div></div>
   <div class="f"><span class="lbl">MÚSICA</span><div class="fonts" id="trackPick"></div>
     <div class="row" style="align-items:center;margin-top:10px"><i class="ti ti-volume" style="font-size:20px;color:var(--mute)"></i><input type="range" id="volR" min="0" max="100" step="5" style="flex:1;accent-color:var(--pink)" aria-label="Volumen"></div></div>
   <div class="f"><span class="lbl">MAPA</span><div class="fonts" id="mapPick"></div></div>
@@ -385,6 +386,7 @@ body.focusing #routeBar{display:none}
 <div id="lobby">
   <div id="scene" aria-hidden="true"></div>
   <div class="wrap">
+    <button id="langBtn" class="bgbtn" style="top:50px" aria-label="Idioma">ES</button>
     <button id="bgNext" class="bgbtn" aria-label="Cambiar fondo"><i class="ti ti-photo"></i><span id="bgName"></span><i class="ti ti-chevron-right"></i></button>
     <h1 class="disp">GRAND<br>MAP<br>ORG</h1>
 
@@ -398,7 +400,7 @@ body.focusing #routeBar{display:none}
         <form id="joinF" class="row"><input id="joinCode" class="in" placeholder="Código de 10 letras" maxlength="10" autocapitalize="characters" autocomplete="off" required enterkeyhint="go"><button class="ghost" type="submit">Entrar</button></form>
         <div class="err" id="joinErr"></div>
       </div>
-      <div class="card" id="myMaps" hidden><h3>MIS MAPAS</h3><div class="who" id="myMapsL"></div></div>
+      <div class="card" id="myMaps" hidden><h3>MIS MAPAS</h3><div class="who" id="myMapsL" data-nt></div></div>
     </div>
 
     <div id="lProfile" hidden>
@@ -436,7 +438,7 @@ body.focusing #routeBar{display:none}
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220074914";
+const APP_VERSION = "20261220075332";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -612,11 +614,11 @@ const chipI=x=>`<i style="background:${esc(x.color)};font-size:${iniFs(x.ini,11)
 /* ---------------- tiempo ---------------- */
 function span(ms){const m=Math.round(Math.abs(ms)/60000);if(m<60)return m+' min';const h=Math.round(m/60);if(h<48)return h+' h';return Math.round(h/24)+' días'}
 function dueTxt(m){
-  if(m.done)return 'Cumplida '+new Date(m.doneAt).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+  if(m.done)return 'Cumplida '+new Date(m.doneAt).toLocaleDateString(LOC(),{day:'numeric',month:'short'});
   if(!m.due)return 'Sin fecha';
   const d=new Date(m.due)-new Date();return d<0?'Vencida hace '+span(d):'Faltan '+span(d);
 }
-const fmtDate=s=>new Date(s).toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const fmtDate=s=>new Date(s).toLocaleString(LOC(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const localInput=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 
 /* ---------------- hojas ---------------- */
@@ -768,7 +770,7 @@ function openDetail(id,quiet){
   const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
   const row=(ic,main,sub,more='',cls='')=>`<div class="ir"><i class="ti ti-${ic}"></i><div><b class="${cls}">${main}</b>${sub?`<span class="${st==='late'&&ic==='calendar'?'late':''}">${sub}</span>`:''}${more}</div></div>`;
   const rows=[];
-  if(m.done)rows.push(row('calendar-check','Cumplida el '+esc(new Date(m.doneAt).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})),doneBy?'La cumplió '+esc(doneBy.name):''));
+  if(m.done)rows.push(row('calendar-check','Cumplida el '+esc(new Date(m.doneAt).toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})),doneBy?'La cumplió '+esc(doneBy.name):''));
   else if(m.due)rows.push(row('calendar',esc(cap(fmtDate(m.due))),esc(dueTxt(m))));
   else rows.push(row('calendar','Sin fecha','Cuando se pueda'));
   rows.push(row('map-pin',esc(m.place||'Punto marcado en el mapa'),myPos?'A '+esc(distTxt(myPos,m))+' de ti':''));
@@ -784,9 +786,9 @@ function openDetail(id,quiet){
     rows.push(row('users',all?'Para todos':ids.length===1?'Para '+esc(ids[0]===me?'ti':members[ids[0]].name):`Para ${ids.length} personas`,'',all||ids.length===1&&ids[0]===me?'':chipList(ids)));
   }
   rows.push(row('coin',`${money(d.cash)} | ${d.xp} XP`,'Dificultad '+d.name.toLowerCase(),'','cash'));
-  if(m.notes)rows.push(`<div class="ir"><i class="ti ti-notes"></i><div><div class="nt">${esc(m.notes)}</div></div></div>`);
+  if(m.notes)rows.push(`<div class="ir"><i class="ti ti-notes"></i><div><div class="nt" data-nt>${esc(m.notes)}</div></div></div>`);
   $('dInfo').innerHTML=rows.join('');
-  $('dFoot').textContent=by?`Creada por ${by.name}${m.created?' el '+new Date(m.created).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}`:'';
+  $('dFoot').textContent=by?`Creada por ${by.name}${m.created?' el '+new Date(m.created).toLocaleDateString(LOC(),{day:'numeric',month:'short'}):''}`:'';
   const nav=`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
   const canDone=!m.open||ids.includes(me);
   $('dActs').innerHTML=m.done
@@ -917,7 +919,7 @@ function renderList(){
   if(!arr.length){$('list').innerHTML=`<div class="empty">${tab==='done'?'Aún no hay misiones cumplidas.':'No hay misiones activas. Toca + NUEVA MISIÓN.'}</div>`;return}
   $('list').innerHTML=arr.map(m=>{
     const l=look(m),st=state(m),d=diffOf(m);
-    return `<button class="item" data-id="${esc(m.id)}"><div class="lb ${st}"><div class="rg" style="background:${l.ring}"></div><div class="ic"><i class="ti ti-${st==='done'?'check':iconOf(m)}"></i></div></div><div><b>${esc(m.title)}</b><span>${m.open&&!m.done?'Abierta | ':''}${esc(dueTxt(m))}${m.place?' | '+esc(m.place):''}</span></div><div class="rw">${money(d.cash)}</div></button>`;
+    return `<button class="item" data-id="${esc(m.id)}"><div class="lb ${st}"><div class="rg" style="background:${l.ring}"></div><div class="ic"><i class="ti ti-${st==='done'?'check':iconOf(m)}"></i></div></div><div><b data-nt>${esc(m.title)}</b><span>${m.open&&!m.done?'Abierta | ':''}${esc(dueTxt(m))}${m.place?' | '+esc(m.place):''}</span></div><div class="rw">${money(d.cash)}</div></button>`;
   }).join('');
   $('list').querySelectorAll('.item').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.id)));
 }
@@ -1305,7 +1307,7 @@ if(window.visualViewport){visualViewport.addEventListener('resize',()=>{document
 
 
 function renderMe(){
-  renderFonts();renderMusic();renderMapStyle();
+  renderFonts();renderMusic();renderMapStyle();renderLang();
 }
 $('volR').addEventListener('input',e=>Music.setVol(+e.target.value));
 $('me').addEventListener('click',()=>{renderMe();openSheet('meS')});
@@ -1343,6 +1345,164 @@ function renderMapStyle(){
   $('mapPick').innerHTML=MAPS.map(([k,n,ic])=>`<button type="button" data-m="${k}" class="${k===mapStyle?'sel':''}"><i class="ti ti-${ic}"></i> ${n}</button>`).join('');
   $('mapPick').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{applyMapStyle(b.dataset.m);renderMapStyle()}));
 }
+
+/* ---------------- idiomas (español, inglés, francés) ----------------
+   La app se escribe en español; este traductor cambia los textos en pantalla. */
+const LANGS={es:'Español',en:'English',fr:'Français'};
+let lang=(()=>{const s=ls.get('mm.lang',null);if(LANGS[s])return s;const n=(navigator.language||'es').slice(0,2);return LANGS[n]?n:'es'})();
+const LOC=()=>({es:'es-MX',en:'en-US',fr:'fr-FR'})[lang];
+const TR={
+'+ NUEVA MISIÓN':['+ NEW MISSION','+ NOUVELLE MISSION'],'+ CREAR MISIÓN':['+ CREATE MISSION','+ CRÉER UNE MISSION'],
+'AJUSTES':['SETTINGS','RÉGLAGES'],'Ajustes':['Settings','Réglages'],'IDIOMA':['LANGUAGE','LANGUE'],
+'AVISOS AL CELULAR':['PHONE NOTIFICATIONS','NOTIFICATIONS'],'Activar avisos':['Turn on notifications','Activer les notifications'],
+'Activas':['Active','Actives'],'Cumplidas':['Completed','Accomplies'],'Borrar':['Delete','Supprimer'],'Editar':['Edit','Modifier'],
+'COLOR':['COLOR','COULEUR'],'CREA TU PERSONAJE':['CREATE YOUR CHARACTER','CRÉE TON PERSONNAGE'],'O CREA TU PERSONAJE':['OR CREATE YOUR CHARACTER','OU CRÉE TON PERSONNAGE'],
+'CREAR MAPA NUEVO':['CREATE A NEW MAP','CRÉER UNE CARTE'],'UNIRME CON CÓDIGO':['JOIN WITH A CODE','REJOINDRE AVEC UN CODE'],'MIS MAPAS':['MY MAPS','MES CARTES'],
+'¿YA ERES PARTE? ELIGE TU PERFIL':['ALREADY IN? PICK YOUR PROFILE','DÉJÀ MEMBRE ? CHOISIS TON PROFIL'],'ESTE MAPA ESTÁ LLENO':['THIS MAP IS FULL','CETTE CARTE EST PLEINE'],
+'Calculando…':['Calculating…','Calcul…'],'Buscando…':['Searching…','Recherche…'],'Cambiar de mapa':['Switch map','Changer de carte'],
+'Cambiar ubicación en el mapa':['Change location on the map','Changer le lieu sur la carte'],'Cancelar':['Cancel','Annuler'],'Compartir':['Share','Partager'],
+'Crear':['Create','Créer'],'Entrar':['Join','Entrer'],'Volver':['Back','Retour'],'Atrás':['Back','Retour'],'SIGUIENTE':['NEXT','SUIVANT'],
+'CREAR MISIÓN':['CREATE MISSION','CRÉER LA MISSION'],'GUARDAR CAMBIOS':['SAVE CHANGES','ENREGISTRER'],'ENTRAR AL MAPA':['ENTER THE MAP','ENTRER'],
+'DIFICULTAD (RECOMPENSA)':['DIFFICULTY (REWARD)','DIFFICULTÉ (RÉCOMPENSE)'],'ÍCONO':['ICON','ICÔNE'],'¿PARA QUIÉN ES?':['WHO IS IT FOR?','POUR QUI ?'],
+'¿Para cuándo?':['When?','Pour quand ?'],'Sin fecha':['No date','Sans date'],'Cuando se pueda':['Whenever possible','Quand ce sera possible'],
+'Escribe un lugar o toca el mapa para marcar el punto:':['Type a place or tap the map to drop a pin:','Écris un lieu ou touche la carte pour placer un point :'],
+'Iniciales (1 a 3 letras, no se repiten en el mapa)':['Initials (1 to 3 letters, unique on this map)','Initiales (1 à 3 lettres, uniques sur la carte)'],
+'LETRA DE LOS TEXTOS (SOLO PARA TI)':['TEXT FONT (ONLY FOR YOU)','POLICE DU TEXTE (POUR TOI)'],'Lugar':['Place','Lieu'],'Objetivo':['Objective','Objectif'],
+'Nombre':['Name','Nom'],'Notas (opcional)':['Notes (optional)','Notes (facultatif)'],'MAPA':['MAP','CARTE'],'Mapa':['Map','Carte'],
+'MAPA COMPARTIDO':['SHARED MAP','CARTE PARTAGÉE'],'MARCADOR':['LEADERBOARD','CLASSEMENT'],'MISIONES':['MISSIONS','MISSIONS'],
+'MISIÓN':['MISSION','MISSION'],'MISIÓN CUMPLIDA':['MISSION PASSED','MISSION ACCOMPLIE'],'MISIÓN ABIERTA':['OPEN MISSION','MISSION OUVERTE'],
+'MISIÓN DE EQUIPO':['TEAM MISSION',"MISSION D'ÉQUIPE"],'MISIÓN VENCIDA':['OVERDUE MISSION','MISSION EN RETARD'],'NUEVA MISIÓN':['NEW MISSION','NOUVELLE MISSION'],
+'EDITAR MISIÓN':['EDIT MISSION','MODIFIER LA MISSION'],'MÚSICA':['MUSIC','MUSIQUE'],'NIVEL':['LEVEL','NIVEAU'],'RUTA ACTIVA':['ACTIVE ROUTE','ITINÉRAIRE ACTIF'],
+'Misión abierta: cada quien dice si va o no. Solo los que digan "Voy" pueden cumplirla. Si llega la fecha y nadie se apuntó, desaparece.':
+ ['Open mission: everyone says whether they are going. Only those who say "I\'m in" can complete it. If the date passes and nobody joined, it disappears.','Mission ouverte : chacun dit s\'il vient ou non. Seuls ceux qui disent « J\'y vais » peuvent l\'accomplir. Si la date passe sans participant, elle disparaît.'],
+'Pasar mis misiones anteriores':['Import my previous missions','Importer mes anciennes missions'],
+'Quien abra el enlace o escriba este código entra a este mapa. Compártelo solo con tu grupo.':['Anyone who opens the link or types this code joins this map. Share it only with your group.','Toute personne qui ouvre le lien ou saisit ce code rejoint la carte. Partage-le seulement avec ton groupe.'],
+'Solo mis misiones':['Only my missions','Seulement mes missions'],'SÍ, ESTE LUGAR':['YES, THIS PLACE','OUI, CE LIEU'],'Usar mi ubicación':['Use my location','Utiliser ma position'],
+'Ver otra':['See another','Voir un autre'],'Abierta: ¿quién va?':["Open: who's in?",'Ouverte : qui vient ?'],'Abierta':['Open','Ouverte'],'Todos':['Everyone','Tous'],
+'Sin música':['No music','Sans musique'],'Aún no hay misiones cumplidas.':['No completed missions yet.','Aucune mission accomplie pour le moment.'],
+'No hay misiones activas. Toca + NUEVA MISIÓN.':['No active missions. Tap + NEW MISSION.','Aucune mission active. Touche + NOUVELLE MISSION.'],
+'No se pudo buscar. Revisa tu internet o toca el mapa.':["Couldn't search. Check your internet or tap the map.",'Recherche impossible. Vérifie ta connexion ou touche la carte.'],
+'Sin resultados. Prueba con otras palabras o toca el mapa.':['No results. Try other words or tap the map.',"Aucun résultat. Essaie d'autres mots ou touche la carte."],
+'Activa el permiso de ubicación para usar el GPS':['Allow location access to use GPS','Autorise la localisation pour utiliser le GPS'],
+'Alguien ya la marcó como cumplida':['Someone already completed it',"Quelqu'un l'a déjà accomplie"],'Aviso de prueba enviado':['Test notification sent','Notification de test envoyée'],
+'Bloqueaste los avisos. Actívalos en los ajustes del navegador para este sitio.':['You blocked notifications. Turn them on in your browser settings for this site.','Tu as bloqué les notifications. Active-les dans les réglages du navigateur pour ce site.'],
+'Buscando tu ubicación…':['Finding your location…','Recherche de ta position…'],
+'Conectado: los cambios se ven al instante en todos los celulares.':['Connected: changes show up instantly on every phone.','Connecté : les changements apparaissent instantanément sur tous les téléphones.'],
+'Modo local: aún no está conectado a Firebase, así que este mapa solo existe en este navegador.':['Local mode: not connected to Firebase yet, so this map only exists in this browser.',"Mode local : pas encore connecté à Firebase, cette carte n'existe que dans ce navigateur."],
+'Fácil':['Easy','Facile'],'Media':['Medium','Moyenne'],'Difícil':['Hard','Difficile'],
+'Dificultad fácil':['Easy difficulty','Difficulté facile'],'Dificultad media':['Medium difficulty','Difficulté moyenne'],'Dificultad difícil':['Hard difficulty','Difficulté élevée'],
+'El código tiene 10 letras y números.':['The code has 10 letters and numbers.','Le code contient 10 lettres et chiffres.'],
+'Elige para quién es, o márcala como abierta.':['Choose who it is for, or mark it as open.','Choisis pour qui, ou rends-la ouverte.'],
+'En iPhone, primero agrega la app a tu pantalla de inicio (Compartir > Agregar a pantalla de inicio) y ábrela desde ese ícono.':['On iPhone, first add the app to your Home Screen (Share > Add to Home Screen) and open it from that icon.',"Sur iPhone, ajoute d'abord l'app à l'écran d'accueil (Partager > Sur l'écran d'accueil) et ouvre-la depuis cette icône."],
+'Escribe el objetivo de la misión.':['Write the mission objective.',"Écris l'objectif de la mission."],'Este navegador no permite avisos.':["This browser doesn't support notifications.",'Ce navigateur ne prend pas en charge les notifications.'],
+'Di "Voy" para poder cumplirla.':['Say "I\'m in" to be able to complete it.','Dis « J\'y vais » pour pouvoir l\'accomplir.'],
+'Voy':["I'm in","J'y vais"],'No voy':["I'm out",'Je ne viens pas'],'Trazar ruta':['Draw route',"Tracer l'itinéraire"],'Reactivar':['Reopen','Réactiver'],
+'Hay una versión nueva de la app':['A new version of the app is available',"Une nouvelle version de l'app est disponible"],'Actualizar':['Update','Mettre à jour'],
+'Las iniciales deben ser de 1 a 3 letras o números, sin espacios.':['Initials must be 1 to 3 letters or numbers, no spaces.','Les initiales doivent faire 1 à 3 lettres ou chiffres, sans espaces.'],
+'Los avisos aún no están conectados.':['Notifications are not connected yet.','Les notifications ne sont pas encore connectées.'],
+'Misiones anteriores agregadas':['Previous missions imported','Anciennes missions importées'],'Misión abierta publicada':['Open mission posted','Mission ouverte publiée'],
+'Misión actualizada':['Mission updated','Mission mise à jour'],'Misión reactivada':['Mission reopened','Mission réactivée'],'Nueva misión en el mapa':['New mission on the map','Nouvelle mission sur la carte'],
+'VAN':['GOING','VIENNENT'],'NO VAN':['NOT GOING','NE VIENNENT PAS'],'SIN RESPONDER':['NO ANSWER YET','SANS RÉPONSE'],
+'No existe un mapa con ese código.':["There's no map with that code.",'Aucune carte avec ce code.'],'No se pudieron activar los avisos':["Couldn't turn on notifications","Impossible d'activer les notifications"],
+'No se pudo calcular la ruta. Intenta de nuevo.':["Couldn't calculate the route. Try again.","Impossible de calculer l'itinéraire. Réessaie."],
+'No se pudo conectar. Revisa tu internet.':["Couldn't connect. Check your internet.",'Connexion impossible. Vérifie ta connexion.'],
+'No se pudo crear el mapa. Revisa tu conexión.':["Couldn't create the map. Check your connection.",'Impossible de créer la carte. Vérifie ta connexion.'],
+'No se pudo guardar tu perfil. Revisa tu conexión.':["Couldn't save your profile. Check your connection.","Impossible d'enregistrer ton profil. Vérifie ta connexion."],
+'No se pudo guardar. Revisa tu conexión.':["Couldn't save. Check your connection.","Impossible d'enregistrer. Vérifie ta connexion."],
+'Para ti':['For you','Pour toi'],'Para todos':['For everyone','Pour tous'],'Punto marcado en el mapa':['Pin on the map','Point sur la carte'],
+'Te avisa de misiones abiertas, misiones para ti, misiones cumplidas y gente nueva en el mapa.':['Alerts you about open missions, missions for you, completed missions and new people on the map.','Te prévient des missions ouvertes, des missions pour toi, des missions accomplies et des nouveaux venus sur la carte.'],
+'Tu navegador no permite ubicación':["Your browser doesn't allow location",'Ton navigateur ne permet pas la localisation'],'¡SUBISTE DE NIVEL!':['LEVEL UP!','NIVEAU SUPÉRIEUR !'],
+'¿Borrar misión?':['Delete mission?','Supprimer la mission ?'],'¿Cumplida?':['Done?','Accomplie ?'],'¿Pasar misiones?':['Import missions?','Importer les missions ?'],'Pasar':['Import','Importer'],
+'Avisos activados':['Notifications on','Notifications activées'],'Avisos activados en este dispositivo.':['Notifications are on for this device.','Notifications activées sur cet appareil.'],
+'Probar aviso':['Test notification','Tester une notification'],'Enlace copiado':['Link copied','Lien copié'],'Nuevo en el mapa':['New on the map','Nouveau sur la carte'],
+'OBJETIVO Y LUGAR':['OBJECTIVE AND PLACE','OBJECTIF ET LIEU'],'PARA QUIÉN':['WHO IT IS FOR','POUR QUI'],'FECHA':['DATE','DATE'],'DIFICULTAD, ÍCONO Y NOTAS':['DIFFICULTY, ICON AND NOTES','DIFFICULTÉ, ICÔNE ET NOTES'],
+'Normal':['Normal','Normale'],'Playa':['Beach','Plage'],'Playa redonda':['Round beach','Plage ronde'],
+'Atardecer':['Sunset','Coucher de soleil'],'Noche':['Night','Nuit'],'Amanecer':['Sunrise','Aube'],
+'Oscuro':['Dark','Sombre'],'Claro':['Light','Clair'],'Gris':['Gray','Gris'],'Neón':['Neon','Néon'],
+'Cumbia regia':['Monterrey cumbia','Cumbia de Monterrey'],'Lo-fi para estudiar':['Lo-fi to study','Lo-fi pour étudier'],'Ambiente nocturno':['Night ambience','Ambiance nocturne'],
+'Estrella':['Star','Étoile'],'Casa':['Home','Maison'],'Comida':['Food','Repas'],'Compras':['Shopping','Courses'],'Trabajo':['Work','Travail'],'Escuela':['School','École'],
+'Ejercicio':['Exercise','Sport'],'Fiesta':['Party','Fête'],'Salud':['Health','Santé'],'Trámite':['Paperwork','Démarche'],'Viaje':['Trip','Voyage'],'Auto':['Car','Voiture'],'Café':['Coffee','Café'],'Regalo':['Gift','Cadeau'],
+'Cambiar fondo':['Change background','Changer le fond'],'Cerrar':['Close','Fermer'],'Código de 10 letras':['10-character code','Code à 10 caractères'],
+'Detalle de misión':['Mission details','Détails de la mission'],'Ej. Parque Fundidora, Monterrey':['E.g. Parque Fundidora, Monterrey','Ex. Parque Fundidora, Monterrey'],
+'Ej. Recoger el pasaporte':['E.g. Pick up my passport','Ex. Récupérer le passeport'],'Equipo':['Team','Équipe'],'Equipo y compartir':['Team and sharing','Équipe et partage'],
+'Lista de misiones':['Mission list','Liste des missions'],'Mi ubicación':['My location','Ma position'],'Misión':['Mission','Mission'],'Música':['Music','Musique'],
+'Nombre del lugar':['Place name','Nom du lieu'],'Nombre del mapa (ej. Casa)':['Map name (e.g. Home)','Nom de la carte (ex. Maison)'],'Quitar ruta':['Remove route',"Retirer l'itinéraire"],
+'Qué llevar, a quién buscar…':['What to bring, who to look for…','Quoi apporter, qui chercher…'],'Ver ruta completa':['See full route',"Voir l'itinéraire complet"],'Volumen':['Volume','Volume'],
+'1 misión tuya activa':['1 active mission','1 mission active']
+};
+const dd=(x,i)=>x.replace(/ días\b/g,i?' jours':' days');
+const PT=[
+[/^(\d+) misiones tuyas activas$/,(m,i)=>i?`${m[1]} missions actives`:`${m[1]} active missions`],
+[/^PASO (\d) DE 4: (.+)$/,(m,i)=>(i?`ÉTAPE ${m[1]} SUR 4 : `:`STEP ${m[1]} OF 4: `)+trS(m[2])],
+[/^PASO (\d) DE 4$/,(m,i)=>i?`ÉTAPE ${m[1]} SUR 4`:`STEP ${m[1]} OF 4`],
+[/^Faltan (.+)$/,(m,i)=>(i?'Dans ':'Due in ')+dd(m[1],i)],
+[/^Vencida hace (.+)$/,(m,i)=>(i?'En retard de ':'Overdue by ')+dd(m[1],i)],
+[/^Cumplida el (.+)$/,(m,i)=>(i?'Accomplie le ':'Completed on ')+m[1]],
+[/^Cumplida (.+)$/,(m,i)=>(i?'Accomplie ':'Completed ')+m[1]],
+[/^La cumplió (.+)$/,(m,i)=>(i?'Accomplie par ':'Completed by ')+m[1]],
+[/^A (.+) de ti$/,(m,i)=>i?`À ${m[1]} de toi`:`${m[1]} away`],
+[/^Para (\d+) personas$/,(m,i)=>i?`Pour ${m[1]} personnes`:`For ${m[1]} people`],
+[/^Para (.+)$/,(m,i)=>(i?'Pour ':'For ')+m[1]],
+[/^Creada por (.+?) el (.+)$/,(m,i)=>i?`Créée par ${m[1]} le ${m[2]}`:`Created by ${m[1]} on ${m[2]}`],
+[/^Creada por (.+)$/,(m,i)=>(i?'Créée par ':'Created by ')+m[1]],
+[/^(\d+) van$/,(m,i)=>i?`${m[1]} viennent`:`${m[1]} going`],
+[/^(\d+) no van$/,(m,i)=>i?`${m[1]} ne viennent pas`:`${m[1]} not going`],
+[/^(\d+) sin responder$/,(m,i)=>i?`${m[1]} sans réponse`:`${m[1]} no answer`],
+[/^Nivel (\d+)$/,(m,i)=>(i?'Niveau ':'Level ')+m[1]],
+[/^(\d+) activas$/,(m,i)=>i?`${m[1]} actives`:`${m[1]} active`],
+[/^(\d+) de (\d+) personas$/,(m,i)=>i?`${m[1]} sur ${m[2]} personnes`:`${m[1]} of ${m[2]} people`],
+[/^(.+) \(yo\)$/,(m,i)=>m[1]+(i?' (moi)':' (me)')],
+[/^(.+) \(tú\)$/,(m,i)=>m[1]+(i?' (toi)':' (you)')],
+[/^Soy (.+)$/,(m,i)=>(i?'Je suis ':"I'm ")+m[1]],
+[/^Ahora eres nivel (\d+)$/,(m,i)=>i?`Tu es maintenant niveau ${m[1]}`:`You are now level ${m[1]}`],
+[/^Dificultad (.+)$/,(m,i)=>{const x=TR['Dificultad '+m[1]];return x?x[i]:null}],
+[/^Nueva misión abierta: (.+)$/,(m,i)=>(i?'Nouvelle mission ouverte : ':'New open mission: ')+m[1]],
+[/^Nueva misión para ti: (.+)$/,(m,i)=>(i?'Nouvelle mission pour toi : ':'New mission for you: ')+m[1]],
+[/^Nueva misión: (.+)$/,(m,i)=>(i?'Nouvelle mission : ':'New mission: ')+m[1]],
+[/^(.+) se unió al mapa$/,(m,i)=>i?`${m[1]} a rejoint la carte`:`${m[1]} joined the map`],
+[/^(.+) cumplió: (.+)$/,(m,i)=>i?`${m[1]} a accompli : ${m[2]}`:`${m[1]} completed: ${m[2]}`],
+[/^Llegaste a la zona: (.+)$/,(m,i)=>(i?'Tu es arrivé : ':"You've arrived: ")+m[1]],
+[/^Las iniciales "(.+)" ya las usa alguien en este mapa\. Elige otras\.$/,(m,i)=>i?`Les initiales « ${m[1]} » sont déjà prises sur cette carte. Choisis-en d'autres.`:`The initials "${m[1]}" are already taken on this map. Pick others.`],
+[/^Este mapa ya tiene (\d+) personas, que es el máximo\.$/,(m,i)=>i?`Cette carte a déjà ${m[1]} personnes, le maximum.`:`This map already has ${m[1]} people, which is the maximum.`],
+[/^"(.*)" se borra para todo el grupo\. No se puede deshacer\.$/,(m,i)=>i?`« ${m[1]} » sera supprimée pour tout le groupe. Action irréversible.`:`"${m[1]}" will be deleted for the whole group. This can't be undone.`],
+[/^Se agregan (\d+) misiones anteriores a este mapa, asignadas a ti\.$/,(m,i)=>i?`${m[1]} anciennes missions seront ajoutées à cette carte, pour toi.`:`${m[1]} previous missions will be added to this map, assigned to you.`]
+];
+function trS(s){
+  if(lang==='es'||!s)return s;
+  const i=lang==='en'?0:1,k=s.trim();if(!k)return s;
+  let r=TR[k]?TR[k][i]:null;
+  if(r==null)for(const [re,f] of PT){const m=k.match(re);if(m){r=f(m,i);if(r!=null)break}}
+  if(r==null&&k.includes(' | ')){const ps=k.split(' | '),tp=ps.map(p=>trS(p));if(tp.some((x,j)=>x!==ps[j]))r=tp.join(' | ')}
+  return r==null?s:s.replace(k,r);
+}
+const ATTRS=['placeholder','aria-label','title'];
+function trNode(n){
+  if(n.nodeType===3){
+    const p=n.parentElement;if(!p||p.closest('[data-nt],script,style,.leaflet-tile-pane'))return;
+    if(n.__tr===undefined||n.nodeValue!==n.__tr)n.__es=n.nodeValue;
+    const v=trS(n.__es);n.__tr=v;if(n.nodeValue!==v)n.nodeValue=v;
+  }else if(n.nodeType===1){
+    if(/^(SCRIPT|STYLE|IMG)$/.test(n.tagName)||n.closest('[data-nt],.leaflet-tile-pane'))return;
+    for(const a of ATTRS)if(n.hasAttribute(a)){const cur=n.getAttribute(a);if(n['__t'+a]===undefined||cur!==n['__t'+a])n['__e'+a]=cur;const v=trS(n['__e'+a]);n['__t'+a]=v;if(cur!==v)n.setAttribute(a,v)}
+    n.childNodes.forEach(trNode);
+  }
+}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trNode);else trNode(m.target)}})
+  .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+function setLang(k){
+  if(!LANGS[k])return;lang=k;ls.set('mm.lang',k);document.documentElement.lang=k;trNode(document.body);
+  if(code){hud();if($('listS').classList.contains('show'))renderList();if($('teamS').classList.contains('show'))renderTeam();if($('meS').classList.contains('show'))renderMe();
+    if($('detS').classList.contains('show')&&focusId)openDetail(focusId,true);if($('formS').classList.contains('show'))goStep(step)}
+  renderLang();
+}
+function renderLang(){
+  $('langBtn').textContent=k2(lang);
+  if($('langPick'))$('langPick').innerHTML=Object.entries(LANGS).map(([k,n])=>`<button type="button" data-l="${k}" class="${k===lang?'sel':''}">${n}</button>`).join(''),
+    $('langPick').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
+}
+const k2=k=>k.toUpperCase();
+$('langBtn').addEventListener('click',()=>{const ks=Object.keys(LANGS);setLang(ks[(ks.indexOf(lang)+1)%ks.length])});
+document.documentElement.lang=lang;trNode(document.body);renderLang();
 
 /* ---------------- arranque ---------------- */
 async function boot(){
