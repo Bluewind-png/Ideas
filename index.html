@@ -241,18 +241,21 @@ button.chip.open{padding:7px 12px}button.chip.open.sel{border-color:var(--sun);b
 .offer{display:flex;flex-direction:column;align-items:center;gap:6px}
 .offer button{font:12px 'Rubik Mono One',Impact,sans-serif;background:var(--sunset);color:#fff;padding:11px 15px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 18px rgba(255,45,149,.5);animation:pop2 .2s}
 .offer .pd{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--pink);box-shadow:0 0 0 7px rgba(255,45,149,.25)}
-.clu{position:relative;width:56px;height:56px}
-.clu .rg{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 19px,#000 20px);mask:radial-gradient(circle,transparent 19px,#000 20px);filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
-.clu .ct{position:absolute;inset:7px;border-radius:50%;background:#140a24;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
-.clu .ct b{font:16px 'Rubik Mono One',Impact,sans-serif}
-.clu .ct small{font:900 7px Inter,sans-serif;letter-spacing:.06em;color:var(--mute);margin-top:2px}
-.clu .halo{position:absolute;inset:0;border-radius:50%;border:2px solid var(--rc,#fff);animation:pulse 2.4s ease-out infinite;opacity:.7}
-.clu .late{position:absolute;right:-2px;top:-2px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:900 10px/18px Inter,sans-serif;text-align:center;padding:0 4px;border:2px solid #140a24}
+.clu{position:relative;width:70px;height:64px;display:flex;align-items:center;justify-content:center}
+.clu .cc{position:absolute;width:36px;height:36px;border-radius:50%;background:#140a24;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;box-shadow:0 3px 8px rgba(0,0,0,.65)}
+.clu .cn{position:absolute;left:calc(50% + 10px);top:calc(50% + 4px);min-width:24px;height:24px;border-radius:12px;padding:0 6px;background:var(--sunset);color:#fff;font:900 13px/24px Inter,sans-serif;text-align:center;border:2px solid #140a24;box-shadow:0 0 10px rgba(255,45,149,.6)}
+.clu .late{position:absolute;left:calc(50% + 14px);top:calc(50% - 30px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:900 10px/14px Inter,sans-serif;text-align:center;padding:0 4px;border:2px solid #140a24}
 body.map-light .leaflet-tile-pane{filter:saturate(.85) contrast(.95)}
 body.map-light .leaflet-container::after{background:linear-gradient(180deg,rgba(255,138,61,.10),rgba(255,45,149,.06) 50%,rgba(155,92,255,.08));mix-blend-mode:multiply}
 body.map-gray .leaflet-tile-pane{filter:grayscale(1) brightness(1.04) contrast(.92)}
 body.map-gray .leaflet-container::after{background:linear-gradient(180deg,rgba(255,45,149,.10),rgba(155,92,255,.10));mix-blend-mode:multiply}
-body.map-light #map,body.map-gray #map{background:#e8e4ef}
+body.map-vice .leaflet-tile-pane{filter:sepia(.6) saturate(2.4) hue-rotate(275deg) brightness(.95) contrast(1.05)}
+body.map-vice .leaflet-container::after{background:linear-gradient(180deg,rgba(255,138,61,.18),rgba(255,45,149,.2));mix-blend-mode:multiply}
+body.map-aqua .leaflet-tile-pane{filter:sepia(.5) saturate(3) hue-rotate(140deg) brightness(.92)}
+body.map-aqua .leaflet-container::after{background:linear-gradient(180deg,rgba(255,45,149,.25),rgba(255,138,61,.15));mix-blend-mode:multiply}
+body.map-neon .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(.7) contrast(1.3)}
+body.map-neon .leaflet-container::after{background:linear-gradient(160deg,#ff2d95,#9b5cff 50%,#19d3e6);mix-blend-mode:color;opacity:.85}
+body.map-light #map,body.map-gray #map,body.map-vice #map,body.map-aqua #map{background:#e8e4ef}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -428,7 +431,7 @@ body.map-light #map,body.map-gray #map{background:#e8e4ef}
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220073812";
+const APP_VERSION = "20261220074156";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -534,11 +537,14 @@ const markers={};let showDone=false,target=null,focusId=null;
 /* grupos: cuando varias misiones están juntas se muestra un solo marcador con el número */
 const cluster=L.markerClusterGroup?L.markerClusterGroup({maxClusterRadius:48,showCoverageOnHover:false,spiderfyOnMaxZoom:true,zoomToBoundsOnClick:true,spiderfyDistanceMultiplier:1.6,
   iconCreateFunction:c=>{
-    const ms=c.getAllChildMarkers().map(x=>missions[x.options.mid]).filter(Boolean);
-    const cols=[...new Set(ms.flatMap(m=>assignees(m).map(i=>members[i].color)))].slice(0,8);
-    const ring=cols.length>1?'conic-gradient('+cols.map((c,i)=>`${c} ${i/cols.length*360}deg ${(i+1)/cols.length*360-5}deg,#140a24 ${(i+1)/cols.length*360-5}deg ${(i+1)/cols.length*360}deg`).join(',')+')':(cols[0]||'var(--sun)');
-    const late=ms.filter(m=>state(m)==='late').length,mine=ms.some(isMine);
-    return L.divIcon({className:'',iconSize:[56,56],iconAnchor:[28,28],html:`<div class="clu" style="--rc:${mine?'var(--pink)':'#fff'}"><div class="halo"></div><div class="rg" style="background:${ring}"></div><div class="ct"><b>${c.getChildCount()}</b><small>MISIONES</small></div>${late?`<span class="late">${late}</span>`:''}</div>`});
+    const ms=c.getAllChildMarkers().map(x=>missions[x.options.mid]).filter(Boolean)
+      .sort((x,y)=>(state(y)==='late')-(state(x)==='late')||isMine(y)-isMine(x));
+    const late=ms.filter(m=>state(m)==='late').length,n=c.getChildCount();
+    const pos=[['-15px','-6px','-12deg'],['14px','-8px','10deg'],['0px','6px','0deg']];
+    const top=ms.slice(0,3).reverse();
+    const cards=top.map((m,i)=>{const st=state(m),ids=assignees(m);const col=st==='late'?'var(--red)':ids.length?members[ids[0]].color:'var(--sun)';
+      const p=pos[3-top.length+i];return `<div class="cc" style="border-color:${col};transform:translate(${p[0]},${p[1]}) rotate(${p[2]})"><i class="ti ti-${iconOf(m)}"></i></div>`}).join('');
+    return L.divIcon({className:'',iconSize:[70,64],iconAnchor:[35,32],html:`<div class="clu">${cards}<span class="cn">${n}</span>${late?`<span class="late">${late}</span>`:''}</div>`});
   }}):null;
 if(cluster){map.addLayer(cluster);cluster.on('clusterclick',()=>tick())}
 function drawMarkers(){
@@ -1319,9 +1325,9 @@ setInterval(checkUpdate,5*60*1000);
 
 
 /* ---------------- estilo del mapa ---------------- */
-const MAPS=[['dark','Oscuro','moon'],['light','Claro','sun'],['gray','Gris','circle-half-2']];
+const MAPS=[['dark','Oscuro','moon'],['light','Claro','sun'],['gray','Gris','circle-half-2'],['vice','Vice rosa','beach'],['aqua','Vice aqua','droplet'],['neon','Neón','bolt']];
 let mapStyle='dark';
-function applyMapStyle(k){mapStyle=MAPS.some(x=>x[0]===k)?k:'dark';document.body.classList.remove('map-light','map-gray');if(mapStyle!=='dark')document.body.classList.add('map-'+mapStyle);ls.set('mm.mapstyle',mapStyle)}
+function applyMapStyle(k){mapStyle=MAPS.some(x=>x[0]===k)?k:'dark';document.body.classList.remove(...MAPS.map(x=>'map-'+x[0]));if(mapStyle!=='dark')document.body.classList.add('map-'+mapStyle);ls.set('mm.mapstyle',mapStyle)}
 applyMapStyle(ls.get('mm.mapstyle','dark'));
 function renderMapStyle(){
   $('mapPick').innerHTML=MAPS.map(([k,n,ic])=>`<button type="button" data-m="${k}" class="${k===mapStyle?'sel':''}"><i class="ti ti-${ic}"></i> ${n}</button>`).join('');
