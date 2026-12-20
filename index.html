@@ -482,7 +482,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220174844";
+const APP_VERSION = "20261220175047";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -977,7 +977,7 @@ function openDetail(id,quiet){
   const nav=`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
   const canDone=!m.open||ids.includes(me);
   const myT=(m.trip||{})[me];
-  const tripBtn=!canDone||!ids.includes(me)?'':!myT?'<button class="btn" id="aGo" style="width:100%;color:var(--sun);border-color:var(--sun)"><i class="ti ti-player-play"></i> Iniciar misión</button>'
+  const tripBtn=!canDone||!ids.includes(me)?'':!myT?`<button class="btn" id="aGo" style="width:100%;color:var(--sun);border-color:var(--sun)">${goLabel(m)}</button>`
     :!myT.a?'<button class="btn" id="aHere" style="width:100%;color:var(--cyan);border-color:var(--cyan)"><i class="ti ti-map-pin-check"></i> Ya llegué</button>':'';
   $('dActs').innerHTML=m.done
     ?`<button class="btn" id="aRe">Reactivar</button><button class="btn warn" id="aDel">Borrar</button>`
@@ -995,12 +995,15 @@ function openDetail(id,quiet){
 }
 /* iniciar misión: avisa a los demás y, con la app abierta, detecta la llegada (150 m) */
 const arrived=new Set();
+const othersGoing=m=>Object.keys(m.trip||{}).some(i=>i!==me&&members[i]&&m.trip[i]&&m.trip[i].s);
+const goLabel=m=>othersGoing(m)?'<i class="ti ti-run"></i> Voy en camino':'<i class="ti ti-player-play"></i> Iniciar misión';
 const tripPeople=m=>[...assignees(m),m.by];
 async function startTrip(id){
   const m=missions[id];if(!m)return;
+  const join=othersGoing(m);
   arrived.delete(id);await B.set(P(`missions/${id}/trip/${me}`),{s:Date.now()});
-  beep([523,784],.09);toast('Misión iniciada. Deja la app abierta para avisar cuando llegues.');
-  notify(tripPeople(m),'Misión iniciada',`${myName()} va en camino: ${m.title}`);
+  beep([523,784],.09);toast(join?'Listo, ya saben que vas en camino. Deja la app abierta para avisar cuando llegues.':'Misión iniciada. Deja la app abierta para avisar cuando llegues.');
+  notify(tripPeople(m),join?'Va en camino':'Misión iniciada',join?`${myName()} también va en camino: ${m.title}`:`${myName()} inició la misión: ${m.title}`);
   locate(()=>{if(myPos&&distM(myPos,m)<150)arrive(id,true)});
   if($('detS').classList.contains('show'))setTimeout(()=>openDetail(id,true),80);
 }
@@ -1091,7 +1094,7 @@ function routeActs(){
   if(!route)return;const m=rtTarget(route.id);if(!m)return;
   $('rtGm').href=`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
   const mm=missions[route.id],t=mm&&(mm.trip||{})[me],can=mm&&!mm.done&&assignees(mm).includes(me);
-  $('rtGo').hidden=!(can&&!t);$('rtHere').hidden=!(can&&t&&!t.a);
+  $('rtGo').hidden=!(can&&!t);if(mm)$('rtGo').innerHTML=goLabel(mm);$('rtHere').hidden=!(can&&t&&!t.a);
 }
 $('rtGo').addEventListener('click',()=>{if(route&&missions[route.id])startTrip(route.id).then(routeActs)});
 $('rtHere').addEventListener('click',()=>{if(route&&missions[route.id])arrive(route.id,false).then(routeActs)});
@@ -1278,7 +1281,7 @@ async function enter(c,mid){
     for(const id in missions){const m=missions[id],tr=m.trip||{},pt=prevTrip[id]||{};
       if(prevIds&&!m.done&&(isMine(m)||m.by===me))for(const w in tr){if(w===me||!members[w]||!tr[w])continue;
         if(tr[w].a&&!(pt[w]&&pt[w].a))toast(`${members[w].name} llegó: ${m.title}`);
-        else if(tr[w].s&&!pt[w])toast(`${members[w].name} va en camino: ${m.title}`)}
+        else if(tr[w].s&&!pt[w])toast(Object.keys(pt).some(k=>pt[k]&&pt[k].s)?`${members[w].name} también va en camino: ${m.title}`:`${members[w].name} inició la misión: ${m.title}`)}
       if(!m.done&&tr[me]&&tr[me].s&&!tr[me].a&&!watching)locate()}
     prevTrip=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,JSON.parse(JSON.stringify(m.trip||{}))]));
     for(const id in missions)if(expiredOpen(missions[id]))B.remove(P('missions/'+id)).catch(()=>{});
@@ -1661,6 +1664,7 @@ const LANGS={es:'Español',en:'English',fr:'Français'};
 let lang=(()=>{const s=ls.get('mm.lang',null);if(LANGS[s])return s;const n=(navigator.language||'es').slice(0,2);return LANGS[n]?n:'es'})();
 const LOC=()=>({es:'es-MX',en:'en-US',fr:'fr-FR'})[lang];
 const TR={
+'Voy en camino':["I'm on my way",'Je suis en route'],'Listo, ya saben que vas en camino. Deja la app abierta para avisar cuando llegues.':["Done, they know you're on your way. Keep the app open so it can tell them when you arrive.","C'est fait, ils savent que tu es en route. Garde l'app ouverte pour les prévenir à ton arrivée."],
 'PEDIR ENTRAR':['ASK TO JOIN','DEMANDER À ENTRER'],'SOLICITUD ENVIADA':['REQUEST SENT','DEMANDE ENVOYÉE'],'Cancelar solicitud':['Cancel request','Annuler la demande'],
 'SOLICITUDES PARA ENTRAR':['REQUESTS TO JOIN','DEMANDES POUR ENTRER'],'Quiere entrar al mapa':['Wants to join the map','Veut rejoindre la carte'],'Aceptar como nuevo':['Accept as new','Accepter comme nouveau'],
 'Rechazar':['Decline','Refuser'],'¿Rechazar solicitud?':['Decline request?','Refuser la demande ?'],'Listo, ya puede entrar':['Done, they can come in now','Fait, la personne peut entrer'],
@@ -1760,6 +1764,8 @@ const TR={
 };
 const dd=(x,i)=>x.replace(/ días\b/g,i?' jours':' days');
 const PT=[
+[/^(.+) también va en camino: (.+)$/,(m,i)=>i?`${m[1]} est aussi en route : ${m[2]}`:`${m[1]} is also on the way: ${m[2]}`],
+[/^(.+) inició la misión: (.+)$/,(m,i)=>i?`${m[1]} a lancé la mission : ${m[2]}`:`${m[1]} started the mission: ${m[2]}`],
 [/^(.+) quiere entrar al mapa$/,(m,i)=>i?`${m[1]} veut rejoindre la carte`:`${m[1]} wants to join the map`],
 [/^Es (.+) \(otro celular\)$/,(m,i)=>i?`C'est ${m[1]} (autre téléphone)`:`It's ${m[1]} (other phone)`],
 [/^(.+) ya está en el mapa$/,(m,i)=>i?`${m[1]} est sur la carte`:`${m[1]} is on the map now`],
