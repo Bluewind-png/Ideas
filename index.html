@@ -57,6 +57,10 @@ button{cursor:pointer;border:0;background:none}
 #cash{font-size:22px;line-height:1;color:var(--money);text-shadow:2px 2px 0 #000,0 0 12px rgba(62,240,138,.35)}
 #teamBtn{margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--mute)}
 #teamBtn .mini{display:flex}
+#teamBtn.alert{color:var(--sun)}#teamBtn.alert::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--sun);box-shadow:0 0 8px var(--sun)}
+.rq{padding:10px 0;border-bottom:1px solid var(--line)}.rq .chips{margin-top:8px}
+.rqh{display:flex;gap:10px;align-items:center}.rqh .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:900 14px Inter,sans-serif;color:#1a0f2e;flex:none}
+.rqh b{display:block}.rqh span{font-size:12px;color:var(--mute)}
 #teamBtn .mini span{width:22px;height:22px;border-radius:50%;border:2px solid var(--bg);margin-left:-6px;font:900 9px Inter,sans-serif;letter-spacing:-.03em;color:#1a0f2e;display:flex;align-items:center;justify-content:center}
 
 /* ---------- barra inferior ---------- */
@@ -393,7 +397,8 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
   <div class="lbl">MAPA COMPARTIDO</div>
   <h2 class="disp grad" id="tName" data-nt>MAPA</h2>
   <div class="codebox"><code id="tCode">----------</code><button class="btn" id="shareBtn" style="height:46px;box-shadow:none">Compartir</button></div>
-  <p class="note">Quien abra el enlace o escriba este código entra a este mapa. Compártelo solo con tu grupo.</p>
+  <p class="note">Quien abra el enlace o escriba este código puede pedir entrar, y alguien del mapa tiene que aceptarlo.</p>
+  <div class="f" id="reqBox" hidden><span class="lbl" style="color:var(--sun)">SOLICITUDES PARA ENTRAR</span><div id="reqL"></div></div>
   <div class="f"><span class="lbl">MARCADOR</span><div class="board" id="board"></div></div>
   <div class="f"><span class="lbl">AVISOS AL CELULAR</span><div class="tools" style="margin-top:6px"><button id="pushBtn">Activar avisos</button></div><p class="note" id="pushNote"></p></div>
   <div class="tools">
@@ -442,12 +447,14 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
       </div>
       <div class="card">
         <h3 id="profT">CREA TU PERSONAJE</h3>
+        <p class="note" id="reqNote" hidden>Vas a pedir entrar a <b id="reqMap" data-nt></b>. Alguien del mapa tiene que aceptarte desde su app. Si ya eres parte y estás en otro celular o navegador, pon tus mismas iniciales y te aceptan como tú.</p>
+        <div id="reqWait" hidden><p class="note">Esperando a que alguien del mapa te acepte. Avísale que abra la app: le sale tu solicitud en el marcador (arriba a la derecha). Puedes dejar esta pantalla abierta o volver luego con el mismo código.</p><div class="acts"><button type="button" class="btn" id="reqCancel">Cancelar solicitud</button></div></div>
         <form id="profF">
           <div class="f"><label for="pName">Nombre</label><input id="pName" class="in" maxlength="20" required placeholder="Diego"></div>
           <div class="f"><label for="pIni">Iniciales (1 a 3 letras, no se repiten en el mapa)</label><input id="pIni" class="in" maxlength="3" required placeholder="Di" autocomplete="off"></div>
           <div class="f"><span class="lbl">COLOR</span><div class="colors" id="colors"></div></div>
           <div class="err" id="profErr"></div>
-          <div class="acts"><button type="button" class="btn" id="backStart">Volver</button><button type="submit" class="btn main">ENTRAR AL MAPA</button></div>
+          <div class="acts"><button type="button" class="btn" id="backStart">Volver</button><button type="submit" class="btn main" id="profGo">ENTRAR AL MAPA</button></div>
         </form>
       </div>
     </div>
@@ -462,6 +469,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 /* =========================================================
    CONFIGURACIÓN DE FIREBASE
@@ -470,7 +478,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220155058";
+const APP_VERSION = "20261220164953";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -492,6 +500,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+Math.round(n||0).toLocaleString('es-MX');
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const devId=()=>{let d=ls.get('mm.dev',null);if(!d){d=rid(8);ls.set('mm.dev',d)}return d};
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>ALPH[b%32]).join('');
 
 /* ---------------- capa de datos ---------------- */
@@ -499,9 +508,14 @@ function makeBackend(){
   if(FIREBASE_CONFIG&&window.firebase){
     firebase.initializeApp(FIREBASE_CONFIG);
     const db=firebase.database();
+    /* sesión invisible (anónima): cada celular/navegador tiene su propia llave */
+    const auth=firebase.auth?firebase.auth():null;
+    const ready=auth?auth.signInAnonymously().then(r=>r.user.uid).catch(e=>{console.warn('auth',e);return null}):Promise.resolve(null);
     return{
-      live:true,
-      on(p,cb){const r=db.ref(p),h=s=>cb(s.val());r.on('value',h);return()=>r.off('value',h)},
+      live:true,ready,
+      get uid(){return auth&&auth.currentUser?auth.currentUser.uid:null},
+      token:async()=>auth&&auth.currentUser?auth.currentUser.getIdToken():null,
+      on(p,cb){const r=db.ref(p),h=s=>cb(s.val());r.on('value',h,e=>console.warn('sin permiso',p,e&&e.code));return()=>r.off('value',h)},
       get:async p=>(await db.ref(p).get()).val(),
       set:(p,v)=>db.ref(p).set(v),
       update:(p,v)=>db.ref(p).update(v),
@@ -517,7 +531,7 @@ function makeBackend(){
     const last=ks[ks.length-1];if(v===null||v===undefined)delete o[last];else o[last]=v};
   const fire=()=>{ls.set('mm.localdb',T);L.slice().forEach(l=>l.cb(clone(at(l.p))))};
   return{
-    live:false,
+    live:false,ready:Promise.resolve(null),uid:null,token:async()=>null,
     on(p,cb){const l={p,cb};L.push(l);setTimeout(()=>cb(clone(at(p))));return()=>{const i=L.indexOf(l);if(i>-1)L.splice(i,1)}},
     get:async p=>clone(at(p)),
     set:async(p,v)=>{put(p,clone(v));fire()},
@@ -527,6 +541,7 @@ function makeBackend(){
   };
 }
 const B=makeBackend();
+const UID=()=>B.uid||('d'+devId());
 
 /* ---------------- estado ---------------- */
 let code=null,me=null,meta={},members={},missions={},unsub=[];
@@ -656,7 +671,15 @@ map.on('move zoom',placeDim);
 
 /* ---------------- lugares fijos ---------------- */
 const PICONS=[['home','Casa'],['school','Escuela'],['briefcase','Oficina'],['barbell','Gym'],['shopping-cart','Súper'],['tools-kitchen-2','Restaurante']];
-let places={},plMk={},plMode=false,plRel=false,plEdit=null,plPend=null,plIcon='home',plShared=false,plOpen=null;
+let places={},sharedPlaces={},privPlaces={},plMk={},plMode=false,plRel=false,plEdit=null,plPend=null,plIcon='home',plShared=false,plOpen=null;
+function mergePlaces(){
+  places={};for(const id in sharedPlaces){const p=sharedPlaces[id];if(p&&p.shared)places[id]=p}
+  for(const id in privPlaces){const p=privPlaces[id];if(p)places[id]={...p,shared:false}}
+  drawPlaces();
+  if($('listS').classList.contains('show')&&tab==='places')renderList();
+  if($('plS').classList.contains('show')){if(places[plOpen])openPlace(plOpen,true);else closeSheets()}
+}
+const plPath=(id,shared)=>shared?P('places/'+id):P(`private/${me}/places/${id}`);
 const visPlaces=()=>Object.entries(places).filter(([id,p])=>p&&p.name&&(p.shared||p.by===me));
 const plIconOf=p=>PICONS.some(x=>x[0]===p.icon)?p.icon:'map-pin';
 function drawPlaces(){
@@ -688,7 +711,7 @@ function openPlace(id,quiet){
   $('plEd').addEventListener('click',()=>{tick();plEdit=id;placeForm(p.lat,p.lng,p.name)});
   $('plDel').addEventListener('click',async()=>{
     if(!await ask('¿Borrar lugar?',`"${p.name}" se borra${p.shared?' para todo el grupo':''}. No se puede deshacer.`,'Borrar'))return;
-    if(route&&route.id==='pl:'+id)clearRoute();await B.remove(P('places/'+id));closeSheets()});
+    if(route&&route.id==='pl:'+id)clearRoute();await B.remove(plPath(id,!!p.shared));closeSheets()});
   openSheet('plS');if(!quiet)centerAbove(p.lat,p.lng,'plS');
 }
 function drawPlForm(){
@@ -716,8 +739,9 @@ $('plSave').addEventListener('click',async()=>{
   const name=$('plN').value.trim();if(!name){$('plErr').textContent='Escribe el nombre del lugar.';return}
   const data={name,icon:plIcon,shared:plShared,lat:plPend.lat,lng:plPend.lng};
   try{
-    if(plEdit&&places[plEdit])await B.update(P('places/'+plEdit),data);
-    else await B.set(P('places/'+Date.now().toString(36)+rid(4)),{...data,by:me,created:Date.now()});
+    if(plEdit&&places[plEdit]){const old=places[plEdit],id=plEdit,nv={...old,...data};
+      if(!!old.shared!==plShared){await B.set(plPath(id,plShared),nv);await B.remove(plPath(id,!!old.shared))}else await B.update(plPath(id,plShared),data)}
+    else await B.set(plPath(Date.now().toString(36)+rid(4),plShared),{...data,by:me,created:Date.now()});
     beep([523,659],.08);toast('Lugar guardado');plEdit=null;clearTmp();closeSheets();
   }catch(err){$('plErr').textContent='No se pudo guardar. Revisa tu conexión.'}
 });
@@ -1147,7 +1171,6 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
-const devId=()=>{let d=ls.get('mm.dev',null);if(!d){d=rid(8);ls.set('mm.dev',d)}return d};
 const u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 function pushUI(){
   const n=$('pushNote'),b=$('pushBtn');b.hidden=false;
@@ -1173,7 +1196,7 @@ $('pushBtn').addEventListener('click',async()=>{
   try{
     if(Notification.permission==='granted'&&ls.get('mm.push.'+code,false)){
       await subscribePush(false);
-      await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code,targets:[me],title:'Grand Map Org',body:'¡Los avisos funcionan!',url:shareUrl()})});
+      await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code,targets:[me],title:'Grand Map Org',body:'¡Los avisos funcionan!',url:shareUrl(),token:await B.token().catch(()=>null)})});
       toast('Aviso de prueba enviado');return}
     if(await subscribePush(true))toast('Avisos activados');
   }catch(err){toast('No se pudieron activar los avisos')}
@@ -1182,7 +1205,7 @@ $('pushBtn').addEventListener('click',async()=>{
 function notify(ids,title,body){
   const targets=others(ids);
   if(!WORKER_URL||!B.live||!targets.length)return;
-  fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code,targets,title,body,url:shareUrl()})}).catch(()=>{});
+  B.token().catch(()=>null).then(token=>fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code,targets,title,body,url:shareUrl(),token})})).catch(()=>{});
 }
 
 /* ---------------- GPS ---------------- */
@@ -1216,17 +1239,17 @@ function toast(msg,btn,fn){
 }
 
 /* ---------------- entrar / salir de un mapa ---------------- */
-function leave(){unsub.forEach(f=>f());unsub=[];code=null;me=null;members={};missions={};meta={};places={};drawMarkers();drawPlaces();ls.set('mm.session',null);history.replaceState(null,'',location.pathname)}
+function leave(){unsub.forEach(f=>f());unsub=[];code=null;me=null;members={};missions={};meta={};places={};sharedPlaces={};privPlaces={};reqs={};$('teamBtn').classList.remove('alert');drawMarkers();drawPlaces();ls.set('mm.session',null);history.replaceState(null,'',location.pathname)}
 let prevDone={},prevIds=null,prevMembers=null,prevTrip={};
 async function enter(c,mid){
   unsub.forEach(f=>f());unsub=[];
-  code=c;me=mid;prevDone={};prevIds=null;prevMembers=null;prevTrip={};
+  code=c;me=mid;prevDone={};prevIds=null;prevMembers=null;prevTrip={};reqs={};prevReqs=null;sharedPlaces={};privPlaces={};stopReq();
   const maps=myMaps();
-  ls.set('mm.session',{code:c,mid});history.replaceState(null,'',location.pathname+'#'+c);
+  ls.set('mm.session',{code:c,mid});ls.set('mm.pending',null);history.replaceState(null,'',location.pathname+'#'+c);
   $('lobby').classList.remove('show');
   unsub.push(B.on(P('meta'),v=>{meta=v||{};maps[c]={mid,name:meta.name||c};ls.set('mm.maps',maps);hud()}));
   unsub.push(B.on(P('members'),v=>{members=v||{};
-    if(!members[me]){leave();showProfile(c);return}
+    if(!members[me]){leave();openMap(c);return}
     if(prevMembers){for(const id in members)if(!prevMembers[id]&&id!==me)toast(`${members[id].name} se unió al mapa`)}
     prevMembers={...members};
     if(members[me].font&&members[me].font!==curFont)applyFont(members[me].font);
@@ -1247,44 +1270,80 @@ async function enter(c,mid){
     if(route&&!rtTarget(route.id))clearRoute();
     hud();drawMarkers();if($('listS').classList.contains('show'))renderList();
     if(focusId&&$('detS').classList.contains('show')&&missions[focusId]&&!document.activeElement?.closest?.('#detS button'))placeDim()}));
-  unsub.push(B.on(P('places'),v=>{places=v||{};drawPlaces();
-    if($('listS').classList.contains('show')&&tab==='places')renderList();
-    if($('plS').classList.contains('show')){if(places[plOpen])openPlace(plOpen,true);else closeSheets()}}));
+  if(B.live)unsub.push(B.on(P('req'),v=>{reqs=v||{};
+    if(prevReqs)for(const u in reqs)if(!prevReqs[u]){beep([659,880],.08);toast(`${reqs[u].name||'Alguien'} quiere entrar al mapa`,'Ver',()=>{renderTeam();openSheet('teamS')})}
+    prevReqs={...reqs};renderReqs()}));
+  unsub.push(B.on(P(`private/${me}/places`),v=>{privPlaces=v||{};mergePlaces()}));
+  unsub.push(B.on(P('places'),v=>{sharedPlaces=v||{};mergePlaces();
+    for(const id in sharedPlaces){const p=sharedPlaces[id];if(p&&!p.shared&&p.by===me){B.set(P(`private/${me}/places/${id}`),p).then(()=>B.remove(P('places/'+id))).catch(()=>{})}}
+}));
   subscribePush(false).catch(()=>{});
   Music.prepare();
 }
 
 /* ---------------- lobby y perfil ---------------- */
 const MAX_MEMBERS=10;
-let profCode=null,selColor=COLORS[0],profFull=false;
+let profCode=null,selColor=COLORS[0],profFull=false,profMode='create',profMid=null,reqUnsub=[];
+function stopReq(){reqUnsub.forEach(f=>f());reqUnsub=[]}
 function showLobby(){
-  Music.stop();renderBgs();$('lobby').classList.add('show');$('lStart').hidden=false;$('lProfile').hidden=true;closeSheets();
+  stopReq();Music.stop();renderBgs();$('lobby').classList.add('show');$('lStart').hidden=false;$('lProfile').hidden=true;closeSheets();
   const maps=myMaps(),ks=Object.keys(maps);
   $('myMaps').hidden=!ks.length;
   $('myMapsL').innerHTML=ks.map(k=>`<button class="chip" style="padding:9px 14px" data-c="${esc(k)}">${esc(maps[k].name||k)}</button>`).join('');
-  $('myMapsL').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>enter(b.dataset.c,maps[b.dataset.c].mid)));
+  $('myMapsL').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openMap(b.dataset.c,maps[b.dataset.c].mid)));
 }
+/* entrar a un mapa: si este celular ya está aceptado entra directo; si no, pide permiso */
+async function openMap(c,hint){
+  await B.ready;
+  if(!B.live){
+    if(hint){const mb=await B.get(`maps/${c}/members/${hint}`).catch(()=>null);if(mb)return enter(c,hint)}
+    const mt=await B.get(`maps/${c}/meta`).catch(()=>null);if(mt)return showProfile(c);
+    showLobby();$('joinErr').textContent='No existe un mapa con ese código.';return;
+  }
+  const uid=UID();
+  let mid=await B.get(`maps/${c}/devs/${uid}`).catch(()=>null);
+  if(!mid&&hint){try{await B.set(`maps/${c}/devs/${uid}`,hint);mid=hint}catch(e){}}
+  if(mid){const mb=await B.get(`maps/${c}/members/${mid}`).catch(()=>null);if(mb){remember(c,mid);return enter(c,mid)}profMid=mid;return showProfile(c)}
+  const mt=await B.get(`maps/${c}/meta`).catch(()=>null);
+  if(!mt){showLobby();$('joinErr').textContent='No existe un mapa con ese código.';return}
+  showRequest(c,mt);
+}
+function remember(c,mid){const maps=myMaps();maps[c]={...(maps[c]||{}),mid,name:(maps[c]&&maps[c].name)||c};ls.set('mm.maps',maps)}
 async function showProfile(c){
-  Music.stop();profCode=c;$('lobby').classList.add('show');$('lStart').hidden=true;$('lProfile').hidden=false;$('profErr').textContent='';
-  const ms=(await B.get(`maps/${c}/members`))||{};
+  stopReq();Music.stop();profCode=c;profMode='create';$('lobby').classList.add('show');$('lStart').hidden=true;$('lProfile').hidden=false;$('profErr').textContent='';$('reqWait').hidden=true;
+  const ms=(await B.get(`maps/${c}/members`).catch(()=>null))||{};
   const used=Object.values(ms).map(x=>x.color);selColor=COLORS.find(x=>!used.includes(x))||COLORS[0];drawColors();
   const ids=Object.keys(ms);profFull=ids.length>=MAX_MEMBERS;
-  $('whoCard').hidden=!ids.length;
+  $('whoCard').hidden=!ids.length;$('reqNote').hidden=true;
   $('profT').textContent=profFull?'ESTE MAPA ESTÁ LLENO':ids.length?'O CREA TU PERSONAJE':'CREA TU PERSONAJE';
-  $('profF').hidden=profFull;
-  if(profFull)$('profErr').textContent='';
+  $('profF').hidden=profFull;$('profGo').textContent='ENTRAR AL MAPA';
   $('whoL').innerHTML=ids.map(id=>`<button class="chip" data-id="${esc(id)}">${chipI(ms[id])}Soy ${esc(ms[id].name)}</button>`).join('');
-  $('whoL').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const maps=myMaps();maps[c]={mid:b.dataset.id,name:c};ls.set('mm.maps',maps);enter(c,b.dataset.id)}));
+  $('whoL').querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{
+    const mid=b.dataset.id;if(B.live)await B.set(`maps/${c}/devs/${UID()}`,mid).catch(()=>{});remember(c,mid);enter(c,mid)}));
+}
+/* pedir entrar: alguien del mapa tiene que aceptar */
+function showRequest(c,mt){
+  stopReq();Music.stop();profCode=c;profMode='request';profMid=null;$('lobby').classList.add('show');$('lStart').hidden=true;$('lProfile').hidden=false;$('profErr').textContent='';
+  $('whoCard').hidden=true;$('profF').hidden=false;$('reqNote').hidden=false;$('reqWait').hidden=true;
+  $('profT').textContent='PEDIR ENTRAR';$('reqMap').textContent=mt.name||c;$('profGo').textContent='PEDIR ENTRAR';
+  selColor=COLORS[Math.floor(Math.random()*COLORS.length)];drawColors();
+  ls.set('mm.pending',c);
+  const uid=UID();
+  reqUnsub.push(B.on(`maps/${c}/devs/${uid}`,mid=>{if(mid&&profCode===c){stopReq();remember(c,mid);beep([523,659,784],.1);enter(c,mid)}}));
+  reqUnsub.push(B.on(`maps/${c}/req/${uid}`,r=>{if(profCode!==c)return;
+    if(r){$('profF').hidden=true;$('reqWait').hidden=false;$('profT').textContent='SOLICITUD ENVIADA'}
+    else if(!$('reqWait').hidden){$('reqWait').hidden=true;$('profF').hidden=false;$('profT').textContent='PEDIR ENTRAR';$('profErr').textContent='No te aceptaron, o cancelaste la solicitud.'}}));
 }
 function drawColors(){
   $('colors').innerHTML=COLORS.map(c=>`<button type="button" aria-label="Color" data-c="${c}" class="${c===selColor?'sel':''}" style="background:${c}"></button>`).join('');
   $('colors').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{selColor=b.dataset.c;drawColors()}));
 }
 $('backStart').addEventListener('click',showLobby);
+$('reqCancel').addEventListener('click',async()=>{ls.set('mm.pending',null);await B.remove(`maps/${profCode}/req/${UID()}`).catch(()=>{});closeSnd();showLobby()});
 $('createF').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('newName').value.trim();if(!name)return;
-  const c=rid(10);
-  try{await B.set(`maps/${c}/meta`,{name,created:Date.now()});showProfile(c)}
+  const c=rid(10),mid=rid(8);
+  try{await B.ready;if(B.live)await B.set(`maps/${c}/devs/${UID()}`,mid);await B.set(`maps/${c}/meta`,{name,created:Date.now()});profMid=mid;showProfile(c)}
   catch(err){$('joinErr').textContent='No se pudo crear el mapa. Revisa tu conexión.'}
 });
 $('joinF').addEventListener('submit',async e=>{
@@ -1292,28 +1351,61 @@ $('joinF').addEventListener('submit',async e=>{
   let c=$('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
   const m=c.match(/[A-Z2-9]{10}$/);if(!m){$('joinErr').textContent='El código tiene 10 letras y números.';return}
   c=m[0];
-  try{const mt=await B.get(`maps/${c}/meta`);if(!mt){$('joinErr').textContent='No existe un mapa con ese código.';return}
-    const maps=myMaps();if(maps[c]){const mb=await B.get(`maps/${c}/members/${maps[c].mid}`);if(mb)return enter(c,maps[c].mid)}
-    showProfile(c);
-  }catch(err){$('joinErr').textContent='No se pudo conectar. Revisa tu internet.'}
+  try{await openMap(c,(myMaps()[c]||{}).mid)}catch(err){$('joinErr').textContent='No se pudo conectar. Revisa tu internet.'}
 });
 $('profF').addEventListener('submit',async e=>{
   e.preventDefault();$('profErr').textContent='';
   const name=$('pName').value.trim(),ini=$('pIni').value.trim();
   if(!name||!/^[\p{L}\p{N}]{1,3}$/u.test(ini)){$('profErr').textContent='Las iniciales deben ser de 1 a 3 letras o números, sin espacios.';return}
-  const key=ini.toUpperCase(),mid=rid(8),c=profCode;
+  const c=profCode;
+  if(profMode==='request'){
+    try{await B.set(`maps/${c}/req/${UID()}`,{name,ini,color:selColor,t:Date.now()});hideKb()}
+    catch(err){$('profErr').textContent='No se pudo enviar la solicitud. Revisa tu conexión.'}
+    return;
+  }
+  const key=ini.toUpperCase(),mid=profMid||rid(8);
   try{
     const ms=(await B.get(`maps/${c}/members`))||{};
     if(Object.keys(ms).length>=MAX_MEMBERS){$('profErr').textContent=`Este mapa ya tiene ${MAX_MEMBERS} personas, que es el máximo.`;return}
     const r=await B.txn(`maps/${c}/inis/${key}`,v=>v?undefined:mid);
     if(!r.committed){$('profErr').textContent=`Las iniciales "${ini}" ya las usa alguien en este mapa. Elige otras.`;return}
+    if(B.live)await B.set(`maps/${c}/devs/${UID()}`,mid);
     await B.set(`maps/${c}/members/${mid}`,{name,ini,color:selColor,xp:0,cash:0,joined:Date.now()});
-    const maps=myMaps();maps[c]={mid,name:c};ls.set('mm.maps',maps);
+    remember(c,mid);profMid=null;
     $('profF').reset();await enter(c,mid);
     const mt=(await B.get(`maps/${c}/meta`))||{};
     notify(Object.keys(ms),'Nuevo en el mapa',`${name} se unió a ${mt.name||'tu mapa'}`);
   }catch(err){$('profErr').textContent='No se pudo guardar tu perfil. Revisa tu conexión.'}
 });
+
+/* ---------------- solicitudes para entrar ---------------- */
+let reqs={},prevReqs=null;
+function renderReqs(){
+  const ks=Object.keys(reqs);$('reqBox').hidden=!ks.length;
+  $('teamBtn').classList.toggle('alert',ks.length>0);
+  const full=memberCount()>=MAX_MEMBERS;
+  $('reqL').innerHTML=ks.map(u=>{const r=reqs[u]||{};
+    return `<div class="rq" data-u="${esc(u)}"><div class="rqh"><div class="av" style="background:${esc(r.color||'#fff')};font-size:${iniFs(r.ini,15)}px">${esc(r.ini||'?')}</div><div><b data-nt>${esc(r.name||'Alguien')}</b><span>Quiere entrar al mapa</span></div></div>
+      <div class="chips">${full?'':'<button type="button" class="chip sel" data-a="new">Aceptar como nuevo</button>'}${Object.entries(members).map(([id,x])=>`<button type="button" class="chip" data-a="as" data-id="${esc(id)}">${chipI(x)}Es ${esc(x.name)} (otro celular)</button>`).join('')}<button type="button" class="chip" data-a="no" style="color:var(--red)">Rechazar</button></div></div>`}).join('');
+  $('reqL').querySelectorAll('.rq').forEach(el=>el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>answerReq(el.dataset.u,b.dataset.a,b.dataset.id))));
+}
+async function answerReq(u,a,asId){
+  const r=reqs[u];if(!r)return;tick();
+  try{
+    if(a==='no'){if(!await ask('¿Rechazar solicitud?',`${r.name||'Esta persona'} no entrará al mapa.`,'Rechazar'))return;await B.remove(P('req/'+u));return}
+    if(a==='as'){await B.set(P('devs/'+u),asId);await B.remove(P('req/'+u));toast('Listo, ya puede entrar');return}
+    if(memberCount()>=MAX_MEMBERS){toast(`El mapa ya tiene ${MAX_MEMBERS} personas`);return}
+    let ini=String(r.ini||'').trim(),key=ini.toUpperCase(),mid=rid(8);
+    if(!/^[\p{L}\p{N}]{1,3}$/u.test(ini)){toast('Las iniciales no son válidas');return}
+    const t=await B.txn(P('inis/'+key),v=>v?undefined:mid);
+    if(!t.committed){toast(`Las iniciales "${ini}" ya las usa alguien. Que pida entrar con otras.`);await B.remove(P('req/'+u));return}
+    const used=Object.values(members).map(x=>x.color);const color=used.includes(r.color)?(COLORS.find(x=>!used.includes(x))||r.color):r.color;
+    await B.set(P('members/'+mid),{name:String(r.name||'Alguien').slice(0,20),ini,color,xp:0,cash:0,joined:Date.now()});
+    await B.set(P('devs/'+u),mid);await B.remove(P('req/'+u));
+    beep([523,659],.08);toast(`${r.name} ya está en el mapa`);
+    notify(Object.keys(members),'Nuevo en el mapa',`${r.name} se unió a ${meta.name||'tu mapa'}`);
+  }catch(err){toast('No se pudo. Revisa tu conexión.')}
+}
 
 /* ---------------- fondos de inicio (Monterrey) ---------------- */
 const BGS={
@@ -1553,6 +1645,14 @@ const LANGS={es:'Español',en:'English',fr:'Français'};
 let lang=(()=>{const s=ls.get('mm.lang',null);if(LANGS[s])return s;const n=(navigator.language||'es').slice(0,2);return LANGS[n]?n:'es'})();
 const LOC=()=>({es:'es-MX',en:'en-US',fr:'fr-FR'})[lang];
 const TR={
+'PEDIR ENTRAR':['ASK TO JOIN','DEMANDER À ENTRER'],'SOLICITUD ENVIADA':['REQUEST SENT','DEMANDE ENVOYÉE'],'Cancelar solicitud':['Cancel request','Annuler la demande'],
+'SOLICITUDES PARA ENTRAR':['REQUESTS TO JOIN','DEMANDES POUR ENTRER'],'Quiere entrar al mapa':['Wants to join the map','Veut rejoindre la carte'],'Aceptar como nuevo':['Accept as new','Accepter comme nouveau'],
+'Rechazar':['Decline','Refuser'],'¿Rechazar solicitud?':['Decline request?','Refuser la demande ?'],'Listo, ya puede entrar':['Done, they can come in now','Fait, la personne peut entrer'],
+'No te aceptaron, o cancelaste la solicitud.':['You were not accepted, or you cancelled the request.',"Tu n'as pas été accepté, ou tu as annulé la demande."],
+'No se pudo enviar la solicitud. Revisa tu conexión.':["Couldn't send the request. Check your connection.","Impossible d'envoyer la demande. Vérifie ta connexion."],
+'Vas a pedir entrar a':['You are asking to join','Tu demandes à rejoindre'],
+'Esperando a que alguien del mapa te acepte. Avísale que abra la app: le sale tu solicitud en el marcador (arriba a la derecha). Puedes dejar esta pantalla abierta o volver luego con el mismo código.':['Waiting for someone on the map to accept you. Ask them to open the app: your request shows up in the scoreboard (top right). You can keep this screen open or come back later with the same code.',"En attente qu'une personne de la carte t'accepte. Demande-lui d'ouvrir l'app : ta demande apparaît dans le classement (en haut à droite). Tu peux laisser cet écran ouvert ou revenir plus tard avec le même code."],
+'. Alguien del mapa tiene que aceptarte desde su app. Si ya eres parte y estás en otro celular o navegador, pon tus mismas iniciales y te aceptan como tú.':['. Someone on the map has to accept you from their app. If you are already a member on another phone or browser, use your same initials and they will accept you as yourself.',". Une personne de la carte doit t'accepter depuis son app. Si tu es déjà membre sur un autre téléphone ou navigateur, mets les mêmes initiales et on t'acceptera comme toi."],
 'Iniciar misión':['Start mission','Lancer la mission'],'Ya llegué':["I'm here",'Je suis arrivé'],'Misión en curso':['Mission in progress','Mission en cours'],'Ya llegaron':['Arrived','Arrivés'],
 'EN CAMINO':['ON THE WAY','EN ROUTE'],'YA LLEGARON':['ARRIVED','ARRIVÉS'],'Misión iniciada. Deja la app abierta para avisar cuando llegues.':['Mission started. Keep the app open so it can tell the others when you arrive.',"Mission lancée. Garde l'app ouverte pour prévenir les autres à ton arrivée."],
 'Listo, ya les avisé que llegaste.':['Done, the others know you arrived.','Les autres savent que tu es arrivé.'],
@@ -1588,7 +1688,7 @@ const TR={
 'Misión abierta: cada quien dice si va o no. Solo los que digan "Voy" pueden cumplirla. Si llega la fecha y nadie se apuntó, desaparece.':
  ['Open mission: everyone says whether they are going. Only those who say "I\'m in" can complete it. If the date passes and nobody joined, it disappears.','Mission ouverte : chacun dit s\'il vient ou non. Seuls ceux qui disent « J\'y vais » peuvent l\'accomplir. Si la date passe sans participant, elle disparaît.'],
 'Pasar mis misiones anteriores':['Import my previous missions','Importer mes anciennes missions'],
-'Quien abra el enlace o escriba este código entra a este mapa. Compártelo solo con tu grupo.':['Anyone who opens the link or types this code joins this map. Share it only with your group.','Toute personne qui ouvre le lien ou saisit ce code rejoint la carte. Partage-le seulement avec ton groupe.'],
+'Quien abra el enlace o escriba este código puede pedir entrar, y alguien del mapa tiene que aceptarlo.':['Anyone who opens the link or types this code can ask to join, and someone on the map has to accept them.',"Toute personne qui ouvre le lien ou tape ce code peut demander à entrer, et quelqu'un de la carte doit l'accepter."],
 'Solo mis misiones':['Only my missions','Seulement mes missions'],'SÍ, ESTE LUGAR':['YES, THIS PLACE','OUI, CE LIEU'],'Usar mi ubicación':['Use my location','Utiliser ma position'],
 'Ver otra':['See another','Voir un autre'],'Abierta: ¿quién va?':["Open: who's in?",'Ouverte : qui vient ?'],'Abierta':['Open','Ouverte'],'Todos':['Everyone','Tous'],
 'Sin música':['No music','Sans musique'],'Aún no hay misiones cumplidas.':['No completed missions yet.','Aucune mission accomplie pour le moment.'],
@@ -1644,6 +1744,9 @@ const TR={
 };
 const dd=(x,i)=>x.replace(/ días\b/g,i?' jours':' days');
 const PT=[
+[/^(.+) quiere entrar al mapa$/,(m,i)=>i?`${m[1]} veut rejoindre la carte`:`${m[1]} wants to join the map`],
+[/^Es (.+) \(otro celular\)$/,(m,i)=>i?`C'est ${m[1]} (autre téléphone)`:`It's ${m[1]} (other phone)`],
+[/^(.+) ya está en el mapa$/,(m,i)=>i?`${m[1]} est sur la carte`:`${m[1]} is on the map now`],
 [/^Llegaste: (.+)\. Ya les avisé\.$/,(m,i)=>i?`Tu es arrivé : ${m[1]}. Les autres sont prévenus.`:`You arrived: ${m[1]}. The others know.`],
 [/^(.+) llegó: (.+)$/,(m,i)=>i?`${m[1]} est arrivé : ${m[2]}`:`${m[1]} arrived: ${m[2]}`],
 [/^(.+) va en camino: (.+)$/,(m,i)=>i?`${m[1]} est en route : ${m[2]}`:`${m[1]} is on the way: ${m[2]}`],
@@ -1741,13 +1844,11 @@ if(isIOS&&standalone&&window.visualViewport){
 async function boot(){
   const h=location.hash.slice(1).toUpperCase();
   const maps=myMaps();
-  if(/^[A-Z2-9]{10}$/.test(h)){
-    if(maps[h]){const mb=await B.get(`maps/${h}/members/${maps[h].mid}`).catch(()=>null);if(mb)return enter(h,maps[h].mid)}
-    const mt=await B.get(`maps/${h}/meta`).catch(()=>null);
-    if(mt)return showProfile(h);
-  }
+  await B.ready;
+  if(/^[A-Z2-9]{10}$/.test(h))return openMap(h,(maps[h]||{}).mid);
   const s=ls.get('mm.session',null);
-  if(s&&s.code){const mb=await B.get(`maps/${s.code}/members/${s.mid}`).catch(()=>null);if(mb)return enter(s.code,s.mid)}
+  if(s&&s.code)return openMap(s.code,s.mid);
+  const pend=ls.get('mm.pending',null);if(pend)return openMap(pend);
   showLobby();
 }
 boot();
