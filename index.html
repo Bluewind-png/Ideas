@@ -235,6 +235,11 @@ button.chip.open{padding:7px 12px}button.chip.open.sel{border-color:var(--sun);b
 #ask .acts .btn{box-shadow:none}
 #ask .btn.danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
 @keyframes pop2{from{transform:scale(.85);opacity:0}}
+.step{display:none}.step.on{display:block;animation:fade .2s}
+.prog{display:flex;gap:6px;margin:12px 0 8px}.prog i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}.prog i.on{background:var(--sunset)}
+.offer{display:flex;flex-direction:column;align-items:center;gap:6px}
+.offer button{font:12px 'Rubik Mono One',Impact,sans-serif;background:var(--sunset);color:#fff;padding:11px 15px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 18px rgba(255,45,149,.5);animation:pop2 .2s}
+.offer .pd{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--pink);box-shadow:0 0 0 7px rgba(255,45,149,.25)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -283,18 +288,29 @@ button.chip.open{padding:7px 12px}button.chip.open.sel{border-color:var(--sun);b
 <div id="formS" class="sheet card" role="dialog" aria-label="Misión">
   <button class="close" data-close aria-label="Cerrar">×</button>
   <h2 class="disp grad" id="formT">NUEVA MISIÓN</h2>
+  <div class="prog" id="prog"><i data-p="1"></i><i data-p="2"></i><i data-p="3"></i><i data-p="4"></i></div>
+  <div class="lbl" id="stepLbl">PASO 1 DE 4</div>
   <form id="mf">
-    <div class="f"><label for="ft">Objetivo</label><input id="ft" class="in" required maxlength="80" placeholder="Ej. Recoger el pasaporte"></div>
-    <div class="f"><span class="lbl">ÍCONO</span><div class="icons" id="iconPick"></div></div>
-    <div class="f"><span class="lbl">PARA QUIÉN</span><div class="chips" id="toChips"></div><p class="note" id="openNote" hidden>Misión abierta: cada quien dice si va o no. Solo los que digan "Voy" pueden cumplirla. Si llega la fecha y nadie se apuntó, desaparece.</p></div>
-    <div class="f"><label for="fd">Fecha y hora límite</label><div class="duerow"><input id="fd" class="in" type="datetime-local"><label><input type="checkbox" id="noDate"> Sin fecha</label></div></div>
-    <div class="f"><span class="lbl">DIFICULTAD (RECOMPENSA)</span><div class="diff" id="diff"></div></div>
-    <div class="f"><label for="fn">Notas</label><textarea id="fn" class="in" placeholder="Qué llevar, a quién buscar…"></textarea></div>
-    <div class="f"><label for="fp">Lugar</label><input id="fp" class="in" placeholder="Nombre del lugar (opcional)"></div>
+    <div class="step" data-s="1">
+      <div class="f"><label for="ft">Objetivo</label><input id="ft" class="in" maxlength="80" placeholder="Ej. Recoger el pasaporte" enterkeyhint="next"></div>
+      <div class="f"><label for="fp">Lugar</label><input id="fp" class="in" placeholder="Nombre del lugar" enterkeyhint="next"></div>
+      <button type="button" class="ghost" id="movePin" style="margin-top:10px;width:100%"><i class="ti ti-map-pin"></i> Cambiar ubicación en el mapa</button>
+    </div>
+    <div class="step" data-s="2">
+      <div class="f"><span class="lbl">¿PARA QUIÉN ES?</span><div class="chips" id="toChips" style="margin-top:6px"></div><p class="note" id="openNote" hidden>Misión abierta: cada quien dice si va o no. Solo los que digan "Voy" pueden cumplirla. Si llega la fecha y nadie se apuntó, desaparece.</p></div>
+    </div>
+    <div class="step" data-s="3">
+      <div class="f"><label for="fd">¿Para cuándo?</label><div class="duerow"><input id="fd" class="in" type="datetime-local"><label><input type="checkbox" id="noDate"> Sin fecha</label></div></div>
+    </div>
+    <div class="step" data-s="4">
+      <div class="f"><span class="lbl">DIFICULTAD (RECOMPENSA)</span><div class="diff" id="diff"></div></div>
+      <div class="f"><span class="lbl">ÍCONO</span><div class="icons" id="iconPick"></div></div>
+      <div class="f"><label for="fn">Notas (opcional)</label><textarea id="fn" class="in" placeholder="Qué llevar, a quién buscar…"></textarea></div>
+    </div>
     <div class="err" id="formErr"></div>
     <div class="acts">
-      <button type="button" class="btn" id="movePin">Cambiar ubicación</button>
-      <button type="submit" class="btn main">GUARDAR MISIÓN</button>
+      <button type="button" class="btn" id="stepBack">Cancelar</button>
+      <button type="button" class="btn main" id="stepNext">SIGUIENTE</button>
     </div>
   </form>
 </div>
@@ -553,7 +569,7 @@ const localInput=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYea
 
 /* ---------------- hojas ---------------- */
 const sheets=['formS','detS','listS','teamS','meS'];
-function openSheet(id){sheets.forEach(s=>$(s).classList.toggle('show',s===id));if(id!=='detS')unfocus()}
+function openSheet(id){hideOffer();sheets.forEach(s=>$(s).classList.toggle('show',s===id));if(id!=='detS')unfocus()}
 function closeSheets(){sheets.forEach(s=>$(s).classList.remove('show'));unfocus()}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{closeSnd();closeSheets();clearTmp()}));
 
@@ -567,14 +583,31 @@ function setPoint(lat,lng,name){
   tmp=L.marker([lat,lng],{icon:tmpIcon,draggable:true,zIndexOffset:1200}).addTo(map);
   tmp.on('dragend',()=>{const p=tmp.getLatLng();pending.lat=p.lat;pending.lng=p.lng});
   map.flyTo([lat,lng],Math.max(map.getZoom(),15),{duration:.6});
-  if(editing||relocating){pending={...pending,lat,lng};if(name&&!$('fp').value)$('fp').value=name;relocating=false;openSheet('formS');return}
+  if(editing||relocating){pending={...pending,lat,lng};if(name)$('fp').value=name;else placeName(lat,lng,true);relocating=false;openSheet('formS');return}
   pending={lat,lng};
   $('formT').textContent='NUEVA MISIÓN';$('mf').reset();$('fp').value=name||'';$('formErr').textContent='';
   const d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);$('fd').value=localInput(d);$('noDate').checked=false;$('fd').disabled=false;
   selDiff='m';selTo={[me]:true};selOpen=false;selIcon='star';drawDiff();drawTo();drawIcons();
-  openSheet('formS');
+  goStep(1);openSheet('formS');
+  if(!name)placeName(lat,lng);
 }
-map.on('click',e=>{if(placing){if(!pv)setPoint(e.latlng.lat,e.latlng.lng)}else{closeSheets();clearTmp()}});
+let offer=null;
+function hideOffer(){if(offer){offer.remove();offer=null}}
+const offerIcon=L.divIcon({className:'',iconSize:[170,64],iconAnchor:[85,56],html:'<div class="offer"><button type="button">+ CREAR MISIÓN</button><div class="pd"></div></div>'});
+map.on('click',e=>{
+  if(placing){if(!pv)setPoint(e.latlng.lat,e.latlng.lng);return}
+  if($('formS').classList.contains('show'))return;
+  const open=sheets.some(x=>$(x).classList.contains('show'));
+  if(open||offer){closeSheets();clearTmp();hideOffer();return}
+  if(!code)return;
+  offer=L.marker(e.latlng,{icon:offerIcon,zIndexOffset:2000}).addTo(map);tick();
+  offer.on('click',()=>{const p=offer.getLatLng();hideOffer();blip();editing=null;relocating=false;setPoint(p.lat,p.lng)});
+});
+async function placeName(lat,lng,force){
+  try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}`);const d=await r.json();const p=(d.features&&d.features[0]||{}).properties||{};
+    const n=p.name||[p.street,p.housenumber].filter(Boolean).join(' ')||p.district||'';
+    if(n&&(force||!$('fp').value))$('fp').value=n}catch(e){}
+}
 $('newBtn').addEventListener('click',()=>{editing=null;relocating=false;startPlacing()});
 $('cancelPlace').addEventListener('click',()=>{stopPlacing();if(editing||relocating){relocating=false;openSheet('formS')}});
 $('useMe').addEventListener('click',()=>{if(myPos)return setPoint(myPos.lat,myPos.lng);locate(p=>setPoint(p.lat,p.lng))});
@@ -633,10 +666,29 @@ function drawTo(){
   $('toChips').querySelector('[data-all]')?.addEventListener('click',()=>{selOpen=false;selTo=all?{[me]:true}:Object.fromEntries(ids.map(i=>[i,true]));drawTo()});
 }
 
-$('mf').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const title=$('ft').value.trim();if(!title)return;
-  if(!selOpen&&!Object.keys(selTo).length){$('formErr').textContent='Elige para quién es la misión, o márcala como abierta.';return}
+let step=1;
+const STEPS=['OBJETIVO Y LUGAR','PARA QUIÉN','FECHA','DIFICULTAD, ÍCONO Y NOTAS'];
+function goStep(n){
+  step=n;document.querySelectorAll('#mf .step').forEach(x=>x.classList.toggle('on',+x.dataset.s===n));
+  document.querySelectorAll('#prog i').forEach(x=>x.classList.toggle('on',+x.dataset.p<=n));
+  $('stepLbl').textContent=`PASO ${n} DE 4: ${STEPS[n-1]}`;$('formErr').textContent='';
+  $('stepBack').textContent=n===1?'Cancelar':'Atrás';
+  $('stepNext').textContent=n<4?'SIGUIENTE':editing?'GUARDAR CAMBIOS':'CREAR MISIÓN';
+  $('formS').scrollTop=0;
+}
+function stepOk(n){
+  if(n===1&&!$('ft').value.trim()){$('formErr').textContent='Escribe el objetivo de la misión.';return false}
+  if(n===2&&!selOpen&&!Object.keys(selTo).length){$('formErr').textContent='Elige para quién es, o márcala como abierta.';return false}
+  return true;
+}
+$('stepNext').addEventListener('click',()=>{if(!stepOk(step))return;if(step<4)goStep(step+1);else saveMission()});
+$('stepBack').addEventListener('click',()=>{if(step>1)goStep(step-1);else{closeSnd();closeSheets();clearTmp();editing=null}});
+document.querySelectorAll('#prog i').forEach(x=>x.addEventListener('click',()=>{const n=+x.dataset.p;if(n<step||editing){for(let k=1;k<n;k++)if(!stepOk(k))return goStep(k);goStep(n)}}));
+$('mf').addEventListener('submit',e=>{e.preventDefault();$('stepNext').click()});
+$('ft').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('fp').focus()}});
+$('fp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hideKb();$('stepNext').click()}});
+async function saveMission(){
+  const title=$('ft').value.trim();
   const due=$('noDate').checked?null:($('fd').value||null);
   const data={title,due,notes:$('fn').value.trim(),place:$('fp').value.trim(),diff:selDiff,icon:selIcon,open:selOpen,to:selOpen?null:selTo,lat:pending.lat,lng:pending.lng};
   try{
@@ -650,7 +702,7 @@ $('mf').addEventListener('submit',async e=>{
     }
     editing=null;pending=null;clearTmp();closeSheets();
   }catch(err){$('formErr').textContent='No se pudo guardar. Revisa tu conexión.'}
-});
+}
 
 /* ---------------- detalle ---------------- */
 function openDetail(id,quiet){
@@ -706,7 +758,7 @@ function edit(id){
   const m=missions[id];editing=id;pending={lat:m.lat,lng:m.lng};
   $('formT').textContent='EDITAR MISIÓN';$('formErr').textContent='';
   $('ft').value=m.title;$('fd').value=m.due||'';$('noDate').checked=!m.due;$('fd').disabled=!m.due;$('fn').value=m.notes||'';$('fp').value=m.place||'';
-  selDiff=m.diff||'m';selOpen=!!m.open;selTo={...(m.to||{})};selIcon=iconOf(m);drawDiff();drawTo();drawIcons();openSheet('formS');
+  selDiff=m.diff||'m';selOpen=!!m.open;selTo={...(m.to||{})};selIcon=iconOf(m);drawDiff();drawTo();drawIcons();goStep(1);openSheet('formS');
 }
 async function del(id){
   if(!await ask('¿Borrar misión?',`"${missions[id]?.title||''}" se borra para todo el grupo. No se puede deshacer.`,'Borrar'))return;
@@ -1211,7 +1263,7 @@ $('me').addEventListener('click',()=>{renderMe();openSheet('meS')});
 /* ---------------- sonidos de interfaz ---------------- */
 document.addEventListener('click',e=>{
   const el=e.target.closest('button,a.btn,label.toggle');if(!el)return;
-  if(el.matches('[data-close],#askOk,#askNo,#aDone,#musicBtn,.item')||el.closest('#trackPick'))return;
+  if(el.matches('[data-close],#askOk,#askNo,#aDone,#musicBtn,.item')||el.closest('#trackPick,.offer'))return;
   if(el.matches('#me,#teamBtn,#listBtn,#newBtn'))blip();else tick();
 },true);
 
