@@ -487,7 +487,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220183615";
+const APP_VERSION = "20261220184008";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -1146,9 +1146,21 @@ function ask(title,msg,ok,danger=true,icon='trash'){
   });
 }
 function closeSnd(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime;[[1320,0],[880,.05],[587,.1]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.8,t+d+.09);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.1,t+d+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d+.1);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.12)})}catch(e){}}
-function tick(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1700,t);o.frequency.exponentialRampToValueAtTime(1100,t+.04);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.07)}catch(e){}}
-function blip(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime;[[988,0],[1480,.06]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t+d);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.12,t+d+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d+.12);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.14)})}catch(e){}}
-function beep(notes,len){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*len;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len*1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len*1.7)})}catch(e){}}
+/* vibración: en Android usa vibrate(); en iPhone (iOS 17.4 o más) usa el interruptor nativo, que vibra al tocarlo */
+let hapLbl=null;
+function haptic(n=1){
+  try{
+    if(ls.get('mm.haptic',true)===false)return;
+    if(navigator.vibrate){navigator.vibrate(n>1?[12,60,12]:10);return}
+    if(!hapLbl){const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapSw';
+      hapLbl=document.createElement('label');hapLbl.htmlFor='hapSw';
+      const w=document.createElement('div');w.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';w.append(i,hapLbl);document.body.appendChild(w)}
+    hapLbl.click();for(let k=1;k<n;k++)setTimeout(()=>hapLbl.click(),k*110);
+  }catch(e){}
+}
+function tick(){haptic();try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1700,t);o.frequency.exponentialRampToValueAtTime(1100,t+.04);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.07)}catch(e){}}
+function blip(){haptic();try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime;[[988,0],[1480,.06]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t+d);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.12,t+d+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d+.12);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.14)})}catch(e){}}
+function beep(notes,len){haptic(notes.length>2?3:2);try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*len;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len*1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len*1.7)})}catch(e){}}
 
 /* ---------------- lista ---------------- */
 let tab='active';
