@@ -126,6 +126,7 @@ button.chip.all{padding:7px 12px}
 body.focusing #edge{display:none}
 .ea{position:absolute;pointer-events:auto;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#140a24;border:3px solid var(--c);display:grid;place-items:center;color:#fff;font-size:20px;box-shadow:0 0 14px var(--c);animation:pop2 .2s}
 .ea .tri{position:absolute;left:50%;top:50%;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:12px solid var(--c)}
+.ea .eg{display:flex;font-size:15px;gap:1px}.ea .en{position:absolute;right:-8px;top:-8px;min-width:20px;height:20px;border-radius:10px;padding:0 5px;background:var(--sunset);color:#fff;font:900 11px/20px Inter,sans-serif;border:2px solid #140a24}
 .ea small.up{top:auto;bottom:100%;margin:0 0 4px}
 .ea small{position:absolute;top:100%;margin-top:4px;font-size:10px;font-weight:800;background:rgba(20,10,36,.85);padding:1px 6px;border-radius:8px;white-space:nowrap}
 .tabs button{flex:1;height:40px;border-radius:12px;background:rgba(255,255,255,.07);font-weight:800}
@@ -484,7 +485,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220181204";
+const APP_VERSION = "20261220181326";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -769,13 +770,23 @@ function edges(){
     const W=innerWidth,top=$('hud').getBoundingClientRect().bottom+36,bot=$('bar').getBoundingClientRect().top-44,left=34,right=W-34;
     const cx=(left+right)/2,cy=(top+bot)/2,c=map.getCenter();
     const near=act.map(([id,m])=>({id,m,d:distM(c,m)})).sort((a,b)=>a.d-b.d).slice(0,3);
-    box.innerHTML=near.map(({id,m})=>{
+    const pts=near.map(({id,m})=>{
       const pt=map.latLngToContainerPoint([m.lat,m.lng]);let dx=pt.x-cx,dy=pt.y-cy;if(!dx&&!dy)dy=-1;
       const sx=dx?Math.abs(((dx>0?right:left)-cx)/dx):Infinity,sy=dy?Math.abs(((dy>0?bot:top)-cy)/dy):Infinity,k=Math.min(sx,sy);
-      const x=cx+dx*k,y=cy+dy*k,deg=Math.atan2(dx,-dy)*180/Math.PI,st=state(m),col=st==='late'?'var(--red)':look(m).rc;
-      return `<button class="ea" data-id="${esc(id)}" aria-label="${esc(m.title)}" style="left:${x}px;top:${y}px;--c:${col}"><span class="tri" style="transform:translate(-50%,-50%) rotate(${deg}deg) translateY(-33px)"></span><i class="ti ti-${iconOf(m)}"></i><small${Math.abs(deg)>100?' class="up"':''}>${esc(distTxt(myPos||c,m))}</small></button>`;
+      return{id,m,x:cx+dx*k,y:cy+dy*k,dx,dy};
+    });
+    /* si dos flechas quedan encimadas, se agrupan en una sola */
+    const groups=[];
+    for(const p of pts){const g=groups.find(g=>Math.hypot(g[0].x-p.x,g[0].y-p.y)<70);if(g)g.push(p);else groups.push([p])}
+    box.innerHTML=groups.map((g,gi)=>{
+      const f=g[0],deg=Math.atan2(f.dx,-f.dy)*180/Math.PI,m=f.m,st=state(m);
+      const col=g.length>1?'var(--pink)':st==='late'?'var(--red)':look(m).rc;
+      const ic=g.length>1?`<span class="eg">${g.slice(0,2).map(q=>`<i class="ti ti-${iconOf(q.m)}"></i>`).join('')}</span><b class="en">${g.length}</b>`:`<i class="ti ti-${iconOf(m)}"></i>`;
+      return `<button class="ea" data-g="${gi}" aria-label="${esc(g.map(q=>q.m.title).join(', '))}" style="left:${f.x}px;top:${f.y}px;--c:${col}"><span class="tri" style="transform:translate(-50%,-50%) rotate(${deg}deg) translateY(-33px)"></span>${ic}<small${Math.abs(deg)>100?' class="up"':''}>${esc(distTxt(myPos||c,m))}</small></button>`;
     }).join('');
-    box.querySelectorAll('.ea').forEach(e=>e.addEventListener('click',()=>openDetail(e.dataset.id)));
+    box.querySelectorAll('.ea').forEach(e=>e.addEventListener('click',()=>{const g=groups[+e.dataset.g];
+      if(g.length===1)return openDetail(g[0].id);
+      tick();map.fitBounds(L.latLngBounds(g.map(q=>[q.m.lat,q.m.lng])),{paddingTopLeft:[40,180],paddingBottomRight:[40,130],maxZoom:16})}));
   });
 }
 map.on('move zoom',edges);addEventListener('resize',edges);
