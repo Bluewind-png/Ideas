@@ -412,6 +412,8 @@ button.chip.open{padding:7px 12px}button.chip.open.sel{border-color:var(--sun);b
    Mientras esté en null, la app funciona solo en este navegador.
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
+/* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
+const APP_VERSION = "202612200732";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -1266,6 +1268,21 @@ document.addEventListener('click',e=>{
   if(el.matches('[data-close],#askOk,#askNo,#aDone,#musicBtn,.item')||el.closest('#trackPick,.offer'))return;
   if(el.matches('#me,#teamBtn,#listBtn,#newBtn'))blip();else tick();
 },true);
+
+
+/* ---------------- actualización automática ---------------- */
+async function checkUpdate(){
+  if(location.protocol!=='https:')return;
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const d=await r.json();
+    if(d.v&&d.v!==APP_VERSION){
+      const busy=$('formS').classList.contains('show')||document.activeElement?.matches?.('input,textarea');
+      if(busy){toast('Hay una versión nueva de la app','Actualizar',()=>location.reload());return}
+      location.reload();
+    }}catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setInterval(checkUpdate,5*60*1000);
 
 /* ---------------- arranque ---------------- */
 async function boot(){
