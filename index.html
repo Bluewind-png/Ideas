@@ -468,7 +468,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220154637";
+const APP_VERSION = "20261220154907";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -934,23 +934,49 @@ function openDetail(id,quiet){
     const all=ids.length>1&&ids.length===memberCount();
     rows.push(row('users',all?'Para todos':ids.length===1?'Para '+esc(ids[0]===me?'ti':members[ids[0]].name):`Para ${ids.length} personas`,'',all||ids.length===1&&ids[0]===me?'':chipList(ids)));
   }
+  const tr=m.trip||{},onWay=Object.keys(tr).filter(i=>members[i]&&tr[i]&&tr[i].s&&!tr[i].a),there=Object.keys(tr).filter(i=>members[i]&&tr[i]&&tr[i].a);
+  if(!m.done&&(onWay.length||there.length))rows.push(row('run',there.length&&!onWay.length?'Ya llegaron':'Misión en curso','',
+    (onWay.length?`<span style="margin-top:6px">EN CAMINO</span>${chipList(onWay)}`:'')+(there.length?`<span style="margin-top:10px">YA LLEGARON</span>${chipList(there)}`:'')));
   rows.push(row('coin',`${money(d.cash)} | ${d.xp} XP`,'Dificultad '+d.name.toLowerCase(),'','cash'));
   if(m.notes)rows.push(`<div class="ir"><i class="ti ti-notes"></i><div><div class="nt" data-nt>${esc(m.notes)}</div></div></div>`);
   $('dInfo').innerHTML=rows.join('');
   $('dFoot').textContent=by?`Creada por ${by.name}${m.created?' el '+new Date(m.created).toLocaleDateString(LOC(),{day:'numeric',month:'short'}):''}`:'';
   const nav=`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
   const canDone=!m.open||ids.includes(me);
+  const myT=(m.trip||{})[me];
+  const tripBtn=!canDone||!ids.includes(me)?'':!myT?'<button class="btn" id="aGo" style="width:100%;color:var(--sun);border-color:var(--sun)"><i class="ti ti-player-play"></i> Iniciar misión</button>'
+    :!myT.a?'<button class="btn" id="aHere" style="width:100%;color:var(--cyan);border-color:var(--cyan)"><i class="ti ti-map-pin-check"></i> Ya llegué</button>':'';
   $('dActs').innerHTML=m.done
     ?`<button class="btn" id="aRe">Reactivar</button><button class="btn warn" id="aDel">Borrar</button>`
-    :`${canDone?'<button class="btn ok" id="aDone">MISIÓN CUMPLIDA</button>':'<p class="note" style="width:100%;margin:0">Di "Voy" para poder cumplirla.</p>'}<button class="btn" id="aRoute" style="color:var(--pink);border-color:var(--pink)"><i class="ti ti-route"></i> Trazar ruta</button><a class="btn" href="${nav}" target="_blank" rel="noopener"><i class="ti ti-brand-google-maps"></i> Google Maps</a><button class="btn" id="aEd"><i class="ti ti-pencil"></i> Editar</button><button class="btn warn" id="aDel"><i class="ti ti-trash"></i> Borrar</button>`;
+    :`${tripBtn}${canDone?'<button class="btn ok" id="aDone">MISIÓN CUMPLIDA</button>':'<p class="note" style="width:100%;margin:0">Di "Voy" para poder cumplirla.</p>'}<button class="btn" id="aRoute" style="color:var(--pink);border-color:var(--pink)"><i class="ti ti-route"></i> Trazar ruta</button><a class="btn" href="${nav}" target="_blank" rel="noopener"><i class="ti ti-brand-google-maps"></i> Google Maps</a><button class="btn" id="aEd"><i class="ti ti-pencil"></i> Editar</button><button class="btn warn" id="aDel"><i class="ti ti-trash"></i> Borrar</button>`;
   $('rYes')?.addEventListener('click',()=>setRsvp(id,true));
   $('rNo')?.addEventListener('click',()=>setRsvp(id,false));
   $('aDone')?.addEventListener('click',()=>complete(id));
+  $('aGo')?.addEventListener('click',()=>startTrip(id));
+  $('aHere')?.addEventListener('click',()=>arrive(id,false));
   $('aRe')?.addEventListener('click',()=>reopen(id));
   $('aEd')?.addEventListener('click',()=>edit(id));
   $('aRoute')?.addEventListener('click',()=>startRoute(id));
   $('aDel').addEventListener('click',()=>del(id));
   openSheet('detS');focusOn(id);
+}
+/* iniciar misión: avisa a los demás y, con la app abierta, detecta la llegada (150 m) */
+const arrived=new Set();
+const tripPeople=m=>[...assignees(m),m.by];
+async function startTrip(id){
+  const m=missions[id];if(!m)return;
+  arrived.delete(id);await B.set(P(`missions/${id}/trip/${me}`),{s:Date.now()});
+  beep([523,784],.09);toast('Misión iniciada. Deja la app abierta para avisar cuando llegues.');
+  notify(tripPeople(m),'Misión iniciada',`${myName()} va en camino: ${m.title}`);
+  locate(()=>{if(myPos&&distM(myPos,m)<150)arrive(id,true)});
+  setTimeout(()=>openDetail(id,true),80);
+}
+async function arrive(id,auto){
+  const m=missions[id];if(!m)return;const t=(m.trip||{})[me];if(t&&t.a||arrived.has(id))return;arrived.add(id);
+  await B.set(P(`missions/${id}/trip/${me}`),{s:(t&&t.s)||Date.now(),a:Date.now()});
+  beep([659,880,1047],.09);toast(auto?`Llegaste: ${m.title}. Ya les avisé.`:'Listo, ya les avisé que llegaste.');
+  notify(tripPeople(m),'Llegó a la misión',`${myName()} llegó: ${m.title}`);
+  if($('detS').classList.contains('show')&&focusId===id)setTimeout(()=>openDetail(id,true),80);
 }
 async function setRsvp(id,v){
   const m=missions[id];if(!m)return;
@@ -997,7 +1023,7 @@ async function reopen(id){
   const ids=m.doneFor?Object.keys(m.doneFor):assignees(m);
   const r=await B.txn(P(`missions/${id}/done`),v=>v?false:undefined);
   if(!r.committed)return;
-  await B.update(P('missions/'+id),{doneAt:null,doneBy:null,doneFor:null});
+  await B.update(P('missions/'+id),{doneAt:null,doneBy:null,doneFor:null,trip:null});
   const d=diffOf(m);await reward(ids.filter(i=>members[i]),-d.xp,-d.cash);
   closeSheets();toast('Misión reactivada');
 }
@@ -1172,7 +1198,8 @@ function onPos(p){
   else meMk.setLatLng([myPos.lat,myPos.lng]);
   $('gpsBtn').classList.add('on');
   if(route&&distM(myPos,route.from)>150&&Date.now()-route.ts>15000){route.ts=Date.now();calcRoute(route.id,false)}
-  for(const id in missions){const m=missions[id];
+  for(const id in missions){const m=missions[id],t=(m.trip||{})[me];
+    if(!m.done&&t&&t.s&&!t.a&&distM(myPos,m)<150){arrive(id,true);near.add(id);continue}
     if(m.done||!isMine(m)||near.has(id))continue;
     if(distM(myPos,m)<150){near.add(id);beep([659,880],.1);toast(`Llegaste a la zona: ${m.title}`,'¿Cumplida?',()=>complete(id))}
   }
@@ -1188,10 +1215,10 @@ function toast(msg,btn,fn){
 
 /* ---------------- entrar / salir de un mapa ---------------- */
 function leave(){unsub.forEach(f=>f());unsub=[];code=null;me=null;members={};missions={};meta={};places={};drawMarkers();drawPlaces();ls.set('mm.session',null);history.replaceState(null,'',location.pathname)}
-let prevDone={},prevIds=null,prevMembers=null;
+let prevDone={},prevIds=null,prevMembers=null,prevTrip={};
 async function enter(c,mid){
   unsub.forEach(f=>f());unsub=[];
-  code=c;me=mid;prevDone={};prevIds=null;prevMembers=null;
+  code=c;me=mid;prevDone={};prevIds=null;prevMembers=null;prevTrip={};
   const maps=myMaps();
   ls.set('mm.session',{code:c,mid});history.replaceState(null,'',location.pathname+'#'+c);
   $('lobby').classList.remove('show');
@@ -1207,6 +1234,12 @@ async function enter(c,mid){
     if(prevIds){for(const id in missions){const m=missions[id];
       if(m.done&&!prevDone[id]&&m.doneBy&&m.doneBy!==me&&(isMine(m)||m.by===me)){const w=members[m.doneBy];toast(`${w?w.name:'Alguien'} cumplió: ${m.title}`)}
       if(!prevIds.has(id)&&m.by!==me&&!m.done){toast(m.open?`Nueva misión abierta: ${m.title}`:isMine(m)?`Nueva misión para ti: ${m.title}`:`Nueva misión: ${m.title}`)}}}
+    for(const id in missions){const m=missions[id],tr=m.trip||{},pt=prevTrip[id]||{};
+      if(prevIds&&!m.done&&(isMine(m)||m.by===me))for(const w in tr){if(w===me||!members[w]||!tr[w])continue;
+        if(tr[w].a&&!(pt[w]&&pt[w].a))toast(`${members[w].name} llegó: ${m.title}`);
+        else if(tr[w].s&&!pt[w])toast(`${members[w].name} va en camino: ${m.title}`)}
+      if(!m.done&&tr[me]&&tr[me].s&&!tr[me].a&&!watching)locate()}
+    prevTrip=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,JSON.parse(JSON.stringify(m.trip||{}))]));
     for(const id in missions)if(expiredOpen(missions[id]))B.remove(P('missions/'+id)).catch(()=>{});
     prevDone=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,!!m.done]));prevIds=new Set(Object.keys(missions));
     if(route&&!rtTarget(route.id))clearRoute();
@@ -1518,6 +1551,9 @@ const LANGS={es:'Español',en:'English',fr:'Français'};
 let lang=(()=>{const s=ls.get('mm.lang',null);if(LANGS[s])return s;const n=(navigator.language||'es').slice(0,2);return LANGS[n]?n:'es'})();
 const LOC=()=>({es:'es-MX',en:'en-US',fr:'fr-FR'})[lang];
 const TR={
+'Iniciar misión':['Start mission','Lancer la mission'],'Ya llegué':["I'm here",'Je suis arrivé'],'Misión en curso':['Mission in progress','Mission en cours'],'Ya llegaron':['Arrived','Arrivés'],
+'EN CAMINO':['ON THE WAY','EN ROUTE'],'YA LLEGARON':['ARRIVED','ARRIVÉS'],'Misión iniciada. Deja la app abierta para avisar cuando llegues.':['Mission started. Keep the app open so it can tell the others when you arrive.',"Mission lancée. Garde l'app ouverte pour prévenir les autres à ton arrivée."],
+'Listo, ya les avisé que llegaste.':['Done, the others know you arrived.','Les autres savent que tu es arrivé.'],
 '+ GUARDAR LUGAR':['+ SAVE PLACE','+ ENREGISTRER UN LIEU'],'Lugares':['Places','Lieux'],'NUEVO LUGAR':['NEW PLACE','NOUVEAU LIEU'],'EDITAR LUGAR':['EDIT PLACE','MODIFIER LE LIEU'],
 'TIPO':['TYPE','TYPE'],'¿QUIÉN LO VE?':['WHO CAN SEE IT?','QUI LE VOIT ?'],'Solo para mí':['Only me','Moi seulement'],'Todo el grupo':['Whole group','Tout le groupe'],
 'GUARDAR LUGAR':['SAVE PLACE','ENREGISTRER LE LIEU'],'LUGAR DEL GRUPO':['GROUP PLACE','LIEU DU GROUPE'],'LUGAR PRIVADO':['PRIVATE PLACE','LIEU PRIVÉ'],
@@ -1606,6 +1642,9 @@ const TR={
 };
 const dd=(x,i)=>x.replace(/ días\b/g,i?' jours':' days');
 const PT=[
+[/^Llegaste: (.+)\. Ya les avisé\.$/,(m,i)=>i?`Tu es arrivé : ${m[1]}. Les autres sont prévenus.`:`You arrived: ${m[1]}. The others know.`],
+[/^(.+) llegó: (.+)$/,(m,i)=>i?`${m[1]} est arrivé : ${m[2]}`:`${m[1]} arrived: ${m[2]}`],
+[/^(.+) va en camino: (.+)$/,(m,i)=>i?`${m[1]} est en route : ${m[2]}`:`${m[1]} is on the way: ${m[2]}`],
 [/^(\d+) misiones tuyas activas$/,(m,i)=>i?`${m[1]} missions actives`:`${m[1]} active missions`],
 [/^PASO (\d) DE 4: (.+)$/,(m,i)=>(i?`ÉTAPE ${m[1]} SUR 4 : `:`STEP ${m[1]} OF 4: `)+trS(m[2])],
 [/^PASO (\d) DE 4$/,(m,i)=>i?`ÉTAPE ${m[1]} SUR 4`:`STEP ${m[1]} OF 4`],
