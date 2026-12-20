@@ -189,7 +189,11 @@ body.focusing #edge{display:none}
 #dim.on{opacity:1}
 /* ruta */
 #routeBar{position:fixed;z-index:1001;left:10px;right:10px;top:calc(96px + env(safe-area-inset-top));max-width:520px;margin:auto;padding:10px 12px;display:none;align-items:center;gap:10px;border-color:var(--pink)}
-#routeBar.show{display:flex}
+#routeBar.show{display:flex;flex-wrap:wrap}
+#routeBar .rta{flex-basis:100%;display:flex;gap:8px}
+#routeBar .rta>*{flex:1;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:13px;text-decoration:none;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+#routeBar .rta>[hidden]{display:none}#routeBar .rta>*{white-space:nowrap;font-size:12px}
+#routeBar .rta #rtGo{color:var(--sun);border-color:var(--sun)}#routeBar .rta #rtHere{color:var(--cyan);border-color:var(--cyan)}
 #routeBar b{flex:1;font-size:13px}#routeBar b span{display:block;color:var(--pink);font-size:15px}
 #routeBar button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px}
 /* iconos y opciones del formulario */
@@ -311,7 +315,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
   </div>
 </div>
 <div id="preview" class="card"><b id="pvN" data-nt></b><span id="pvA"></span><div class="row"><button class="ghost" type="button" id="pvNo" style="flex:1">Ver otra</button><button class="btn main" type="button" id="pvYes" style="height:46px;font-size:13px">SÍ, ESTE LUGAR</button></div></div>
-<div id="routeBar" class="card"><b>RUTA ACTIVA<span id="rtInfo">Calculando…</span></b><button id="rtFit" aria-label="Ver ruta completa"><i class="ti ti-route"></i></button><button id="rtX" aria-label="Quitar ruta">×</button></div>
+<div id="routeBar" class="card"><b>RUTA ACTIVA<span id="rtInfo">Calculando…</span></b><button id="rtFit" aria-label="Ver ruta completa"><i class="ti ti-route"></i></button><button id="rtX" aria-label="Quitar ruta">×</button><div class="rta"><button id="rtGo" hidden><i class="ti ti-player-play"></i> Iniciar misión</button><button id="rtHere" hidden><i class="ti ti-map-pin-check"></i> Ya llegué</button><a id="rtGm" target="_blank" rel="noopener"><i class="ti ti-brand-google-maps"></i> Google Maps</a></div></div>
 <div id="dim"></div>
 <div id="edge"></div>
 
@@ -478,7 +482,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220174320";
+const APP_VERSION = "20261220174844";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -998,7 +1002,7 @@ async function startTrip(id){
   beep([523,784],.09);toast('Misión iniciada. Deja la app abierta para avisar cuando llegues.');
   notify(tripPeople(m),'Misión iniciada',`${myName()} va en camino: ${m.title}`);
   locate(()=>{if(myPos&&distM(myPos,m)<150)arrive(id,true)});
-  setTimeout(()=>openDetail(id,true),80);
+  if($('detS').classList.contains('show'))setTimeout(()=>openDetail(id,true),80);
 }
 async function arrive(id,auto){
   const m=missions[id];if(!m)return;const t=(m.trip||{})[me];if(t&&t.a||arrived.has(id))return;arrived.add(id);
@@ -1079,9 +1083,18 @@ async function calcRoute(id,fit){
     route={id,from,ts:Date.now(),lines:rtStyle.map(s=>L.polyline(ll,{...s,interactive:false,lineCap:'round',lineJoin:'round'}).addTo(map))};
     const km=rt.distance/1000,min=Math.round(rt.duration/60);
     $('rtInfo').textContent=`${m.title}: ${km<1?Math.round(rt.distance)+' m':km.toFixed(1)+' km'} | ${min<60?min+' min':Math.floor(min/60)+' h '+(min%60)+' min'}`;
-    if(fit)fitRoute();
+    routeActs();if(fit)fitRoute();
   }catch(err){$('rtInfo').textContent='No se pudo calcular la ruta. Intenta de nuevo.';if(!route)setTimeout(()=>$('routeBar').classList.remove('show'),3500)}
 }
+/* botones de la barra de ruta: iniciar misión (avisa "ahí voy") y Google Maps */
+function routeActs(){
+  if(!route)return;const m=rtTarget(route.id);if(!m)return;
+  $('rtGm').href=`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
+  const mm=missions[route.id],t=mm&&(mm.trip||{})[me],can=mm&&!mm.done&&assignees(mm).includes(me);
+  $('rtGo').hidden=!(can&&!t);$('rtHere').hidden=!(can&&t&&!t.a);
+}
+$('rtGo').addEventListener('click',()=>{if(route&&missions[route.id])startTrip(route.id).then(routeActs)});
+$('rtHere').addEventListener('click',()=>{if(route&&missions[route.id])arrive(route.id,false).then(routeActs)});
 function fitRoute(){if(route)map.fitBounds(route.lines[1].getBounds(),{paddingTopLeft:[30,170],paddingBottomRight:[30,110]})}
 $('rtX').addEventListener('click',clearRoute);
 $('rtFit').addEventListener('click',fitRoute);
@@ -1270,7 +1283,7 @@ async function enter(c,mid){
     prevTrip=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,JSON.parse(JSON.stringify(m.trip||{}))]));
     for(const id in missions)if(expiredOpen(missions[id]))B.remove(P('missions/'+id)).catch(()=>{});
     prevDone=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,!!m.done]));prevIds=new Set(Object.keys(missions));
-    if(route&&!rtTarget(route.id))clearRoute();
+    if(route&&!rtTarget(route.id))clearRoute();else routeActs();
     hud();drawMarkers();if($('listS').classList.contains('show'))renderList();
     if(focusId&&$('detS').classList.contains('show')&&missions[focusId]&&!document.activeElement?.closest?.('#detS button'))placeDim()}));
   if(B.live)unsub.push(B.on(P('req'),v=>{reqs=v||{};
