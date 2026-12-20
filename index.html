@@ -1038,9 +1038,9 @@ function sceneSVG(key,uid,W=390){
   const hz=base;
   o+=`<path d="M60 ${hz} C100 ${hz-14} 126 ${hz-40} 144 ${hz-70} C158 ${hz-94} 166 ${hz-128} 176 ${hz-150} C182 ${hz-162} 190 ${hz-166} 196 ${hz-156} C206 ${hz-138} 212 ${hz-110} 226 ${hz-96} C238 ${hz-86} 252 ${hz-98} 262 ${hz-118} C268 ${hz-132} 274 ${hz-146} 280 ${hz-142} C286 ${hz-138} 290 ${hz-120} 298 ${hz-100} C310 ${hz-74} 330 ${hz-52} 356 ${hz-36} C372 ${hz-26} 384 ${hz-18} 400 ${hz-12} L400 ${hz} Z" fill="url(#${id}m)"/>`;
   let b='',w='';
-  const blocks=[[0,58,26],[28,40,18],[96,30,22],[300,36,18],[320,62,22],[344,44,20],[366,70,24]];
+  const blocks=v.fund?[[0,58,26],[28,40,18],[96,30,22]]:[[0,58,26],[28,40,18],[96,30,22],[300,36,18],[320,62,22],[344,44,20],[366,70,24]];
   blocks.forEach(([x,h,bw])=>{b+=`<rect x="${x}" y="${base-h}" width="${bw}" height="${h}" fill="${v.near}"/>`;for(let y=base-h+6;y<base-4;y+=8)for(let xx=x+3;xx<x+bw-2;xx+=5)if(rnd(xx*3+y)>.6)w+=`<rect x="${xx}" y="${y}" width="2" height="2.4" fill="${v.win}" opacity=".8"/>`});
-  if(v.fund)b+=`<g fill="${v.near}"><rect x="200" y="${base-120}" width="32" height="120"/><path d="M194 ${base-120} h44 l-7 -15 h-30z"/><rect x="209" y="${base-166}" width="14" height="32"/><rect x="238" y="${base-150}" width="8" height="150"/><rect x="251" y="${base-134}" width="8" height="134"/><path d="M232 ${base-90} l50 -28 v8 l-50 28z"/><rect x="262" y="${base-64}" width="36" height="64"/></g>`;
+  if(v.fund)b+=`<g fill="${v.near}"><rect x="326" y="${base-100}" width="26" height="100"/><path d="M321 ${base-100} h36 l-6 -12 h-24z"/><rect x="333" y="${base-138}" width="12" height="26"/><rect x="358" y="${base-124}" width="7" height="124"/><rect x="370" y="${base-110}" width="7" height="110"/><path d="M352 ${base-74} l38 -22 v7 l-38 22z"/><rect x="296" y="${base-46}" width="28" height="46"/></g>`;
   /* Faro del Comercio con su láser */
   const fx=64,fh=104;
   o+=`<path d="M${fx+4.5} ${base-fh-4} L${W-dx+60} ${base-fh-300}" stroke="url(#${id}l)" stroke-width="2.4"/>`;
