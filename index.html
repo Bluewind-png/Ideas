@@ -111,6 +111,16 @@ button.chip.all{padding:7px 12px}
 
 /* lista */
 .tabs{display:flex;gap:6px;margin:12px 0 8px}
+.pin{width:30px;height:30px;border-radius:9px;background:#1f6bff;border:2px solid #fff;display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 0 0 3px rgba(31,107,255,.35),0 4px 10px rgba(0,0,0,.45)}
+.pin.sh{background:var(--pink);box-shadow:0 0 0 3px rgba(255,45,149,.35),0 4px 10px rgba(0,0,0,.45)}
+.pin.sm{flex:none;width:38px;height:38px;font-size:20px}
+.vdot{width:14px;height:14px;border-radius:4px;background:#1f6bff;display:inline-block;margin-left:5px}.vdot.sh{background:var(--pink)}
+.offer button.pl{background:linear-gradient(135deg,#1f6bff,#19d3e6);box-shadow:0 6px 18px rgba(31,107,255,.5)}
+#edge{position:fixed;inset:0;pointer-events:none;z-index:950}
+body.focusing #edge{display:none}
+.ea{position:absolute;pointer-events:auto;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#140a24;border:3px solid var(--c);display:grid;place-items:center;color:#fff;font-size:20px;box-shadow:0 0 14px var(--c);animation:pop2 .2s}
+.ea .tri{position:absolute;left:50%;top:50%;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:12px solid var(--c)}
+.ea small{position:absolute;top:100%;margin-top:4px;font-size:10px;font-weight:800;background:rgba(20,10,36,.85);padding:1px 6px;border-radius:8px;white-space:nowrap}
 .tabs button{flex:1;height:40px;border-radius:12px;background:rgba(255,255,255,.07);font-weight:800}
 .tabs button.sel{background:var(--sunset);color:#fff}
 .toggle{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mute);margin:4px 0 6px}
@@ -297,6 +307,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
 <div id="preview" class="card"><b id="pvN" data-nt></b><span id="pvA"></span><div class="row"><button class="ghost" type="button" id="pvNo" style="flex:1">Ver otra</button><button class="btn main" type="button" id="pvYes" style="height:46px;font-size:13px">SÍ, ESTE LUGAR</button></div></div>
 <div id="routeBar" class="card"><b>RUTA ACTIVA<span id="rtInfo">Calculando…</span></b><button id="rtFit" aria-label="Ver ruta completa"><i class="ti ti-route"></i></button><button id="rtX" aria-label="Quitar ruta">×</button></div>
 <div id="dim"></div>
+<div id="edge"></div>
 
 <div id="bar">
   <button class="btn icon" id="listBtn" aria-label="Lista de misiones">☰</button>
@@ -346,11 +357,30 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
   <p class="foot" id="dFoot"></p>
 </div>
 
+<!-- lugar fijo -->
+<div id="plS" class="sheet card" role="dialog" aria-label="Lugar">
+  <button class="close" data-close aria-label="Cerrar">×</button>
+  <div class="lbl" id="plKind">LUGAR</div>
+  <h2 class="disp" id="plT" data-nt></h2>
+  <div class="info" id="plInfo"></div>
+  <div class="acts" id="plActs"></div>
+</div>
+<div id="plF" class="sheet card" role="dialog" aria-label="Guardar lugar">
+  <button class="close" data-close aria-label="Cerrar">×</button>
+  <h2 class="disp grad" id="plFT">NUEVO LUGAR</h2>
+  <div class="f"><label for="plN">Nombre</label><input id="plN" class="in" maxlength="40" placeholder="Ej. Casa" enterkeyhint="done" autocomplete="off"></div>
+  <div class="f"><span class="lbl">TIPO</span><div class="icons" id="plIcons"></div></div>
+  <div class="f"><span class="lbl">¿QUIÉN LO VE?</span><div class="chips" id="plVis" style="margin-top:6px"></div></div>
+  <button type="button" class="ghost" id="plMove" style="margin-top:12px;width:100%"><i class="ti ti-map-pin"></i> Cambiar ubicación en el mapa</button>
+  <div class="err" id="plErr"></div>
+  <div class="acts"><button type="button" class="btn" id="plCancel">Cancelar</button><button type="button" class="btn main" id="plSave">GUARDAR LUGAR</button></div>
+</div>
+
 <!-- lista -->
 <div id="listS" class="sheet card" role="dialog" aria-label="Lista de misiones">
   <button class="close" data-close aria-label="Cerrar">×</button>
   <h2 class="disp grad">MISIONES</h2>
-  <div class="tabs"><button data-tab="active" class="sel">Activas</button><button data-tab="done">Cumplidas</button></div>
+  <div class="tabs"><button data-tab="active" class="sel">Activas</button><button data-tab="done">Cumplidas</button><button data-tab="places">Lugares</button></div>
   <label class="toggle"><input type="checkbox" id="onlyMine"> Solo mis misiones</label>
   <div id="list"></div>
 </div>
@@ -438,7 +468,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220083418";
+const APP_VERSION = "20261220154637";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -593,6 +623,7 @@ function drawMarkers(){
   }
   if(cluster)cluster.addLayers(list);else list.forEach(x=>x.addTo(map));
   if(focusId)heat(focusId,true);
+  edges();
 }
 function setTarget(m){if(target){target.remove();target=null}if(m)target=L.marker([m.lat,m.lng],{icon:targetIcon,interactive:false,zIndexOffset:900}).addTo(map)}
 
@@ -621,6 +652,97 @@ function focusAfter(id){
 function unfocus(){document.body.classList.remove('focusing');if(focusId){heat(focusId,false);if(markers[focusId])markers[focusId].setZIndexOffset(0)}focusId=null;$('dim').classList.remove('on');setTarget(null)}
 map.on('move zoom',placeDim);
 
+/* ---------------- lugares fijos ---------------- */
+const PICONS=[['home','Casa'],['school','Escuela'],['briefcase','Oficina'],['barbell','Gym'],['shopping-cart','Súper'],['tools-kitchen-2','Restaurante']];
+let places={},plMk={},plMode=false,plRel=false,plEdit=null,plPend=null,plIcon='home',plShared=false,plOpen=null;
+const visPlaces=()=>Object.entries(places).filter(([id,p])=>p&&p.name&&(p.shared||p.by===me));
+const plIconOf=p=>PICONS.some(x=>x[0]===p.icon)?p.icon:'map-pin';
+function drawPlaces(){
+  for(const id in plMk){plMk[id].remove();delete plMk[id]}
+  for(const [id,p] of visPlaces()){
+    const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],html:`<div class="pin${p.shared?' sh':''}"><i class="ti ti-${plIconOf(p)}"></i></div>`}),zIndexOffset:-200}).addTo(map);
+    mk.on('click',()=>openPlace(id));plMk[id]=mk;
+  }
+}
+function centerAbove(lat,lng,sheet){
+  fixSize();const z=Math.max(map.getZoom(),15),w=map.getSize().x,h=map.getSize().y;let tx=w/2,ty;
+  if(innerWidth>=900){tx=(w-446)/2;ty=h/2}
+  else{const top=$('hud').getBoundingClientRect().bottom+40,bottom=innerHeight+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap'))||0)-$(sheet).offsetHeight-24;ty=bottom-top>40?(top+bottom)/2:Math.max(top,bottom)}
+  map.flyTo(map.unproject(map.project([lat,lng],z).add([w/2-tx,h/2-ty]),z),z,{duration:.5});
+}
+function openPlace(id,quiet){
+  const p=places[id];if(!p)return;plOpen=id;if(!quiet)blip();
+  $('plKind').textContent=p.shared?'LUGAR DEL GRUPO':'LUGAR PRIVADO';$('plKind').style.color=p.shared?'var(--pink)':'#4d8dff';
+  $('plT').innerHTML=`<i class="ti ti-${plIconOf(p)}" style="margin-right:8px;color:${p.shared?'var(--pink)':'#4d8dff'}"></i>`+esc(p.name);
+  const by=members[p.by];
+  $('plInfo').innerHTML=`<div class="ir"><i class="ti ti-${p.shared?'users':'lock'}"></i><div><b>${p.shared?'Visible para todo el grupo':'Solo lo ves tú'}</b>${p.shared&&by&&p.by!==me?`<span data-nt>${esc(by.name)}</span>`:''}</div></div>`+
+    (myPos?`<div class="ir"><i class="ti ti-map-pin"></i><div><b>A ${esc(distTxt(myPos,p))} de ti</b></div></div>`:'');
+  const nav=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+  $('plActs').innerHTML=`<button class="btn main" id="plMis" style="width:100%"><i class="ti ti-plus"></i> Crear misión aquí</button><button class="btn" id="plRoute" style="color:var(--pink);border-color:var(--pink)"><i class="ti ti-route"></i> Trazar ruta</button><a class="btn" href="${nav}" target="_blank" rel="noopener"><i class="ti ti-brand-google-maps"></i> Google Maps</a><button class="btn" id="plEd"><i class="ti ti-pencil"></i> Editar</button><button class="btn warn" id="plDel"><i class="ti ti-trash"></i> Borrar</button>`;
+  $('plMis').addEventListener('click',()=>{blip();closeSheets();editing=null;relocating=false;setPoint(p.lat,p.lng,p.name);
+    const o=Object.keys(members).filter(i=>i!==me);if(o.length){selTo=Object.fromEntries(o.map(i=>[i,true]));drawTo()}
+    if(ICONS.some(x=>x[0]===p.icon)){selIcon=p.icon;drawIcons()}});
+  $('plRoute').addEventListener('click',()=>startRoute('pl:'+id));
+  $('plEd').addEventListener('click',()=>{tick();plEdit=id;placeForm(p.lat,p.lng,p.name)});
+  $('plDel').addEventListener('click',async()=>{
+    if(!await ask('¿Borrar lugar?',`"${p.name}" se borra${p.shared?' para todo el grupo':''}. No se puede deshacer.`,'Borrar'))return;
+    if(route&&route.id==='pl:'+id)clearRoute();await B.remove(P('places/'+id));closeSheets()});
+  openSheet('plS');if(!quiet)centerAbove(p.lat,p.lng,'plS');
+}
+function drawPlForm(){
+  $('plIcons').innerHTML=PICONS.map(([k,n])=>`<button type="button" aria-label="${n}" title="${n}" data-k="${k}" class="${k===plIcon?'sel':''}"><i class="ti ti-${k}"></i></button>`).join('');
+  $('plIcons').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{tick();const old=PICONS.find(x=>x[0]===plIcon);plIcon=b.dataset.k;
+    const v=$('plN').value.trim();if(!v||(old&&v===trS(old[1]))||PICONS.some(x=>trS(x[1])===v))$('plN').value=trS(PICONS.find(x=>x[0]===plIcon)[1]);drawPlForm()}));
+  $('plVis').innerHTML=`<button type="button" class="chip${plShared?'':' sel'}" data-v="0"><span class="vdot"></span>Solo para mí</button><button type="button" class="chip${plShared?' sel':''}" data-v="1"><span class="vdot sh"></span>Todo el grupo</button>`;
+  $('plVis').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{tick();plShared=b.dataset.v==='1';drawPlForm()}));
+}
+/* abre el formulario: nuevo (plEdit=null) o editar; si se está reubicando solo cambia el punto */
+function placeForm(lat,lng,name){
+  clearTmp();
+  tmp=L.marker([lat,lng],{icon:tmpIcon,draggable:true,zIndexOffset:1200}).addTo(map);
+  tmp.on('dragend',()=>{const q=tmp.getLatLng();plPend={lat:q.lat,lng:q.lng}});
+  plPend={lat,lng};
+  if(plRel){plRel=false}
+  else if(plEdit&&places[plEdit]){const p=places[plEdit];$('plFT').textContent='EDITAR LUGAR';$('plN').value=p.name;plIcon=plIconOf(p);plShared=!!p.shared}
+  else{$('plFT').textContent='NUEVO LUGAR';$('plN').value=trS('Casa');plIcon='home';plShared=false}
+  $('plErr').textContent='';drawPlForm();openSheet('plF');centerAbove(lat,lng,'plF');
+}
+$('plMove').addEventListener('click',()=>{tick();plRel=true;plMode=true;closeSheets();clearTmp();startPlacing()});
+$('plCancel').addEventListener('click',()=>{closeSnd();closeSheets();clearTmp();plEdit=null});
+$('plN').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hideKb()}});
+$('plSave').addEventListener('click',async()=>{
+  const name=$('plN').value.trim();if(!name){$('plErr').textContent='Escribe el nombre del lugar.';return}
+  const data={name,icon:plIcon,shared:plShared,lat:plPend.lat,lng:plPend.lng};
+  try{
+    if(plEdit&&places[plEdit])await B.update(P('places/'+plEdit),data);
+    else await B.set(P('places/'+Date.now().toString(36)+rid(4)),{...data,by:me,created:Date.now()});
+    beep([523,659],.08);toast('Lugar guardado');plEdit=null;clearTmp();closeSheets();
+  }catch(err){$('plErr').textContent='No se pudo guardar. Revisa tu conexión.'}
+});
+
+/* ---------------- flechas en las orillas ---------------- */
+/* si no hay misiones a la vista, flechas hacia las 3 más cercanas */
+function edges(){
+  cancelAnimationFrame(edges.r);
+  edges.r=requestAnimationFrame(()=>{
+    const box=$('edge');if(!code){box.innerHTML='';return}
+    const act=Object.entries(missions).filter(([id,m])=>!m.done&&!expiredOpen(m));
+    const b=map.getBounds();
+    if(!act.length||act.some(([id,m])=>b.contains([m.lat,m.lng]))){box.innerHTML='';return}
+    const W=innerWidth,top=$('hud').getBoundingClientRect().bottom+36,bot=$('bar').getBoundingClientRect().top-44,left=34,right=W-34;
+    const cx=(left+right)/2,cy=(top+bot)/2,c=map.getCenter();
+    const near=act.map(([id,m])=>({id,m,d:distM(c,m)})).sort((a,b)=>a.d-b.d).slice(0,3);
+    box.innerHTML=near.map(({id,m})=>{
+      const pt=map.latLngToContainerPoint([m.lat,m.lng]);let dx=pt.x-cx,dy=pt.y-cy;if(!dx&&!dy)dy=-1;
+      const sx=dx?Math.abs(((dx>0?right:left)-cx)/dx):Infinity,sy=dy?Math.abs(((dy>0?bot:top)-cy)/dy):Infinity,k=Math.min(sx,sy);
+      const x=cx+dx*k,y=cy+dy*k,deg=Math.atan2(dx,-dy)*180/Math.PI,st=state(m),col=st==='late'?'var(--red)':look(m).rc;
+      return `<button class="ea" data-id="${esc(id)}" aria-label="${esc(m.title)}" style="left:${x}px;top:${y}px;--c:${col}"><span class="tri" style="transform:translate(-50%,-50%) rotate(${deg}deg) translateY(-33px)"></span><i class="ti ti-${iconOf(m)}"></i><small>${esc(distTxt(myPos||c,m))}</small></button>`;
+    }).join('');
+    box.querySelectorAll('.ea').forEach(e=>e.addEventListener('click',()=>openDetail(e.dataset.id)));
+  });
+}
+map.on('move zoom',edges);addEventListener('resize',edges);
+
 /* ---------------- HUD ---------------- */
 function hud(){
   const my=members[me]||{};
@@ -647,7 +769,7 @@ const fmtDate=s=>new Date(s).toLocaleString(LOC(),{weekday:'short',day:'numeric'
 const localInput=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 
 /* ---------------- hojas ---------------- */
-const sheets=['formS','detS','listS','teamS','meS'];
+const sheets=['formS','detS','listS','teamS','meS','plS','plF'];
 function openSheet(id){hideOffer();sheets.forEach(s=>$(s).classList.toggle('show',s===id));if(id!=='detS')unfocus()}
 function closeSheets(){sheets.forEach(s=>$(s).classList.remove('show'));unfocus()}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{closeSnd();closeSheets();clearTmp()}));
@@ -658,6 +780,7 @@ function startPlacing(){placing=true;closeSheets();$('place').classList.add('sho
 function stopPlacing(){placing=false;$('place').classList.remove('show');map.getContainer().style.cursor='';hidePreview()}
 function clearTmp(){if(tmp){tmp.remove();tmp=null}}
 function setPoint(lat,lng,name){
+  if(plMode){plMode=false;stopPlacing();placeForm(lat,lng,name);return}
   stopPlacing();clearTmp();
   tmp=L.marker([lat,lng],{icon:tmpIcon,draggable:true,zIndexOffset:1200}).addTo(map);
   tmp.on('dragend',()=>{const p=tmp.getLatLng();pending.lat=p.lat;pending.lng=p.lng});
@@ -672,7 +795,7 @@ function setPoint(lat,lng,name){
 }
 let offer=null;
 function hideOffer(){if(offer){offer.remove();offer=null}}
-const offerIcon=L.divIcon({className:'',iconSize:[170,64],iconAnchor:[85,56],html:'<div class="offer"><button type="button">+ CREAR MISIÓN</button><div class="pd"></div></div>'});
+const offerIcon=L.divIcon({className:'',iconSize:[190,112],iconAnchor:[95,104],html:'<div class="offer"><button type="button" data-a="m">+ CREAR MISIÓN</button><button type="button" data-a="p" class="pl">+ GUARDAR LUGAR</button><div class="pd"></div></div>'});
 map.on('click',e=>{
   if(placing){if(!pv)setPoint(e.latlng.lat,e.latlng.lng);return}
   if($('formS').classList.contains('show'))return;
@@ -680,7 +803,8 @@ map.on('click',e=>{
   if(open||offer){closeSheets();clearTmp();hideOffer();return}
   if(!code)return;
   offer=L.marker(e.latlng,{icon:offerIcon,zIndexOffset:2000}).addTo(map);tick();
-  offer.on('click',()=>{const p=offer.getLatLng();hideOffer();blip();editing=null;relocating=false;setPoint(p.lat,p.lng)});
+  offer.getElement().querySelectorAll('button').forEach(b=>L.DomEvent.on(b,'click',ev=>{L.DomEvent.stop(ev);const p=offer.getLatLng();hideOffer();blip();editing=null;relocating=false;
+    if(b.dataset.a==='p'){plMode=true;plEdit=null;setPoint(p.lat,p.lng)}else setPoint(p.lat,p.lng)}));
 });
 async function placeName(lat,lng,force){
   try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}`);const d=await r.json();const p=(d.features&&d.features[0]||{}).properties||{};
@@ -688,7 +812,7 @@ async function placeName(lat,lng,force){
     if(n&&(force||!$('fp').value))$('fp').value=n}catch(e){}
 }
 $('newBtn').addEventListener('click',()=>{editing=null;relocating=false;startPlacing()});
-$('cancelPlace').addEventListener('click',()=>{stopPlacing();if(editing||relocating){relocating=false;openSheet('formS')}});
+$('cancelPlace').addEventListener('click',()=>{if(plMode){plMode=false;stopPlacing();if(plRel){plRel=false;openSheet('plF')}return}stopPlacing();if(editing||relocating){relocating=false;openSheet('formS')}});
 $('useMe').addEventListener('click',()=>{if(myPos)return setPoint(myPos.lat,myPos.lng);locate(p=>setPoint(p.lat,p.lng))});
 $('movePin').addEventListener('click',()=>{relocating=true;closeSheets();startPlacing()});
 $('noDate').addEventListener('change',()=>{$('fd').disabled=$('noDate').checked});
@@ -886,8 +1010,9 @@ function startRoute(id){
   const go=()=>{closeSheets();calcRoute(id,true)};
   if(myPos)go();else{toast('Buscando tu ubicación…');locate(()=>go())}
 }
+const rtTarget=id=>missions[id]||(String(id).startsWith('pl:')&&places[id.slice(3)]?{title:places[id.slice(3)].name,lat:places[id.slice(3)].lat,lng:places[id.slice(3)].lng}:null);
 async function calcRoute(id,fit){
-  const m=missions[id];if(!m||!myPos)return;
+  const m=rtTarget(id);if(!m||!myPos)return;
   $('routeBar').classList.add('show');if(!route||route.id!==id)$('rtInfo').textContent='Calculando…';
   try{
     const from={...myPos};
@@ -938,6 +1063,13 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 }));
 $('onlyMine').addEventListener('change',renderList);
 function renderList(){
+  $('onlyMine').parentElement.hidden=tab==='places';
+  if(tab==='places'){
+    const arr=visPlaces().sort((a,b)=>a[1].name.localeCompare(b[1].name));
+    $('list').innerHTML=`<button class="ghost" type="button" id="addPl" style="width:100%;margin:6px 0 4px"><i class="ti ti-plus"></i> Agregar lugar</button>`+(arr.length?arr.map(([id,p])=>`<button class="item" data-pl="${esc(id)}"><div class="pin sm${p.shared?' sh':''}"><i class="ti ti-${plIconOf(p)}"></i></div><div><b data-nt>${esc(p.name)}</b><span>${p.shared?'Visible para todo el grupo':'Solo para ti'}${myPos?' | A '+esc(distTxt(myPos,p))+' de ti':''}</span></div></button>`).join(''):'<div class="empty">Aún no tienes lugares. Toca el mapa o "Agregar lugar".</div>');
+    $('addPl').addEventListener('click',()=>{tick();plMode=true;plEdit=null;plRel=false;editing=null;relocating=false;startPlacing()});
+    $('list').querySelectorAll('[data-pl]').forEach(b=>b.addEventListener('click',()=>openPlace(b.dataset.pl)));
+    return}
   const only=$('onlyMine').checked;
   const arr=Object.entries(missions).map(([id,m])=>({id,...m})).filter(m=>!expiredOpen(m)&&(tab==='done'?m.done:!m.done)&&(!only||isMine(m)||(m.open&&!(m.rsvp&&me in m.rsvp))))
     .sort((a,b)=>tab==='done'?(b.doneAt||0)-(a.doneAt||0):(a.due||'9999').localeCompare(b.due||'9999'));
@@ -1055,7 +1187,7 @@ function toast(msg,btn,fn){
 }
 
 /* ---------------- entrar / salir de un mapa ---------------- */
-function leave(){unsub.forEach(f=>f());unsub=[];code=null;me=null;members={};missions={};meta={};drawMarkers();ls.set('mm.session',null);history.replaceState(null,'',location.pathname)}
+function leave(){unsub.forEach(f=>f());unsub=[];code=null;me=null;members={};missions={};meta={};places={};drawMarkers();drawPlaces();ls.set('mm.session',null);history.replaceState(null,'',location.pathname)}
 let prevDone={},prevIds=null,prevMembers=null;
 async function enter(c,mid){
   unsub.forEach(f=>f());unsub=[];
@@ -1077,9 +1209,12 @@ async function enter(c,mid){
       if(!prevIds.has(id)&&m.by!==me&&!m.done){toast(m.open?`Nueva misión abierta: ${m.title}`:isMine(m)?`Nueva misión para ti: ${m.title}`:`Nueva misión: ${m.title}`)}}}
     for(const id in missions)if(expiredOpen(missions[id]))B.remove(P('missions/'+id)).catch(()=>{});
     prevDone=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,!!m.done]));prevIds=new Set(Object.keys(missions));
-    if(route&&!missions[route.id])clearRoute();
+    if(route&&!rtTarget(route.id))clearRoute();
     hud();drawMarkers();if($('listS').classList.contains('show'))renderList();
     if(focusId&&$('detS').classList.contains('show')&&missions[focusId]&&!document.activeElement?.closest?.('#detS button'))placeDim()}));
+  unsub.push(B.on(P('places'),v=>{places=v||{};drawPlaces();
+    if($('listS').classList.contains('show')&&tab==='places')renderList();
+    if($('plS').classList.contains('show')){if(places[plOpen])openPlace(plOpen,true);else closeSheets()}}));
   subscribePush(false).catch(()=>{});
   Music.prepare();
 }
@@ -1383,6 +1518,14 @@ const LANGS={es:'Español',en:'English',fr:'Français'};
 let lang=(()=>{const s=ls.get('mm.lang',null);if(LANGS[s])return s;const n=(navigator.language||'es').slice(0,2);return LANGS[n]?n:'es'})();
 const LOC=()=>({es:'es-MX',en:'en-US',fr:'fr-FR'})[lang];
 const TR={
+'+ GUARDAR LUGAR':['+ SAVE PLACE','+ ENREGISTRER UN LIEU'],'Lugares':['Places','Lieux'],'NUEVO LUGAR':['NEW PLACE','NOUVEAU LIEU'],'EDITAR LUGAR':['EDIT PLACE','MODIFIER LE LIEU'],
+'TIPO':['TYPE','TYPE'],'¿QUIÉN LO VE?':['WHO CAN SEE IT?','QUI LE VOIT ?'],'Solo para mí':['Only me','Moi seulement'],'Todo el grupo':['Whole group','Tout le groupe'],
+'GUARDAR LUGAR':['SAVE PLACE','ENREGISTRER LE LIEU'],'LUGAR DEL GRUPO':['GROUP PLACE','LIEU DU GROUPE'],'LUGAR PRIVADO':['PRIVATE PLACE','LIEU PRIVÉ'],
+'Visible para todo el grupo':['Visible to the whole group','Visible par tout le groupe'],'Solo lo ves tú':['Only you can see it','Toi seul le vois'],'Solo para ti':['Only for you','Rien que pour toi'],
+'Crear misión aquí':['Create a mission here','Créer une mission ici'],'Agregar lugar':['Add a place','Ajouter un lieu'],
+'Aún no tienes lugares. Toca el mapa o "Agregar lugar".':['No places yet. Tap the map or "Add a place".','Pas encore de lieux. Touche la carte ou « Ajouter un lieu ».'],
+'Escribe el nombre del lugar.':['Type the name of the place.','Écris le nom du lieu.'],'Lugar guardado':['Place saved','Lieu enregistré'],'¿Borrar lugar?':['Delete place?','Supprimer le lieu ?'],
+'Oficina':['Office','Bureau'],'Gym':['Gym','Salle de sport'],'Súper':['Grocery store','Supermarché'],'Restaurante':['Restaurant','Restaurant'],
 '+ NUEVA MISIÓN':['+ NEW MISSION','+ NOUVELLE MISSION'],'+ CREAR MISIÓN':['+ CREATE MISSION','+ CRÉER UNE MISSION'],
 'AJUSTES':['SETTINGS','RÉGLAGES'],'Ajustes':['Settings','Réglages'],'IDIOMA':['LANGUAGE','LANGUE'],
 'AVISOS AL CELULAR':['PHONE NOTIFICATIONS','NOTIFICATIONS'],'Activar avisos':['Turn on notifications','Activer les notifications'],
