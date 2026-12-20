@@ -249,7 +249,7 @@ body.map-light .leaflet-tile-pane{filter:saturate(.85) contrast(.95)}
 body.map-light .leaflet-container::after{background:linear-gradient(180deg,rgba(255,138,61,.10),rgba(255,45,149,.06) 50%,rgba(155,92,255,.08));mix-blend-mode:multiply}
 body.map-gray .leaflet-tile-pane{filter:grayscale(1) brightness(1.04) contrast(.92)}
 body.map-gray .leaflet-container::after{background:linear-gradient(180deg,rgba(255,45,149,.10),rgba(155,92,255,.10));mix-blend-mode:multiply}
-body.map-neon .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(1.25) contrast(1.6) url(#neonMap)}
+body.map-neon .leaflet-tile-pane{filter:none}
 body.map-light #map,body.map-gray #map{background:#e8e4ef}
 body.focusing #routeBar{display:none}
 .leaflet-marker-icon:focus,.leaflet-marker-icon:focus-visible{outline:none}
@@ -263,9 +263,6 @@ body.focusing #routeBar{display:none}
 </head>
 <body>
 <div id="map"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="neonMap" color-interpolation-filters="sRGB"><feComponentTransfer>
-<feFuncR type="table" tableValues="0.03 0.16 1 0.10 1"/><feFuncG type="table" tableValues="0.02 0.05 0.18 0.83 1"/><feFuncB type="table" tableValues="0.07 0.32 0.58 0.90 1"/>
-</feComponentTransfer></filter></svg>
 
 <div id="hud">
   <button id="me" class="card" aria-label="Ajustes">
@@ -438,7 +435,7 @@ body.focusing #routeBar{display:none}
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220075332";
+const APP_VERSION = "20261220080020";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -504,7 +501,23 @@ const P=s=>`maps/${code}/${s}`;
 /* ---------------- mapa ---------------- */
 const view=ls.get('mm.view',{lat:25.6866,lng:-100.3161,z:13});
 const map=L.map('map',{zoomControl:false}).setView([view.lat,view.lng],view.z);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const OSM_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const baseTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:OSM_ATTR}).addTo(map);
+/* mapa Neón: cada cuadro del mapa se recolorea en el propio cel (funciona en iPhone, donde los filtros SVG no) */
+const NEON_LUT=(()=>{const T=[[0.03,0.16,1,0.10,1],[0.02,0.05,0.18,0.83,1],[0.07,0.32,0.58,0.90,1]],lut=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)];
+  for(let g=0;g<256;g++){let v=(1-g/255)*1.25;v=Math.min(1,Math.max(0,(v-.5)*1.6+.5));
+    for(let c=0;c<3;c++){const t=T[c],n=t.length-1,k=Math.min(n-1,Math.floor(v*n)),f=v*n-k;lut[c][g]=Math.round((t[k]+(t[k+1]-t[k])*f)*255)}}return lut})();
+const NeonLayer=L.GridLayer.extend({createTile(co,done){
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const img=new Image();img.crossOrigin='anonymous';
+  img.onload=()=>{try{const cx=cv.getContext('2d');cx.drawImage(img,0,0);const d=cx.getImageData(0,0,256,256),a=d.data;
+      for(let i=0;i<a.length;i+=4){const g=(a[i]*54+a[i+1]*183+a[i+2]*19)>>8;a[i]=NEON_LUT[0][g];a[i+1]=NEON_LUT[1][g];a[i+2]=NEON_LUT[2][g]}
+      cx.putImageData(d,0,0)}catch(e){}done(null,cv)};
+  img.onerror=()=>done(null,cv);
+  img.src=`https://tile.openstreetmap.org/${co.z}/${co.x}/${co.y}.png`;return cv}});
+const neonTiles=new NeonLayer({maxZoom:19,attribution:OSM_ATTR});
+/* el iPhone cambia el tamaño de la pantalla al abrir/cerrar teclado o barras: se recalcula el mapa para que centre bien */
+const fixSize=()=>map.invalidateSize({pan:false});
+addEventListener('resize',fixSize);addEventListener('orientationchange',()=>setTimeout(fixSize,300));if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fixSize,100));
 map.on('moveend',()=>{const c=map.getCenter();ls.set('mm.view',{lat:c.lat,lng:c.lng,z:map.getZoom()})});
 
 const ICONS=[['star','Estrella'],['home','Casa'],['tools-kitchen-2','Comida'],['shopping-cart','Compras'],['briefcase','Trabajo'],['school','Escuela'],['barbell','Ejercicio'],['confetti','Fiesta'],['first-aid-kit','Salud'],['file-text','Trámite'],['plane','Viaje'],['car','Auto'],['coffee','Café'],['gift','Regalo']];
@@ -581,7 +594,7 @@ function focusOn(id){
   focusAfter(id);
 }
 function focusAfter(id){
-  const m=missions[id];if(!m)return;
+  const m=missions[id];if(!m)return;fixSize();
   const z=Math.max(map.getZoom(),15),h=map.getSize().y;
   /* el punto queda centrado en el espacio libre entre los recuadros de arriba y la hoja de abajo (dejando lugar para la flecha) */
   const w=map.getSize().x;let tx=w/2,ty;
@@ -1020,7 +1033,7 @@ function onPos(p){
     if(distM(myPos,m)<150){near.add(id);beep([659,880],.1);toast(`Llegaste a la zona: ${m.title}`,'¿Cumplida?',()=>complete(id))}
   }
 }
-$('gpsBtn').addEventListener('click',()=>{if(myPos)map.flyTo([myPos.lat,myPos.lng],16,{duration:.6});locate(p=>map.flyTo([p.lat,p.lng],16,{duration:.6}))});
+$('gpsBtn').addEventListener('click',()=>{fixSize();if(myPos)map.flyTo([myPos.lat,myPos.lng],16,{duration:.6});locate(p=>map.flyTo([p.lat,p.lng],16,{duration:.6}))});
 
 /* ---------------- toast ---------------- */
 function toast(msg,btn,fn){
@@ -1339,7 +1352,9 @@ setInterval(checkUpdate,5*60*1000);
 /* ---------------- estilo del mapa ---------------- */
 const MAPS=[['dark','Oscuro','moon'],['light','Claro','sun'],['gray','Gris','circle-half-2'],['neon','Neón','bolt']];
 let mapStyle='dark';
-function applyMapStyle(k){mapStyle=MAPS.some(x=>x[0]===k)?k:'dark';document.body.classList.remove(...MAPS.map(x=>'map-'+x[0]));if(mapStyle!=='dark')document.body.classList.add('map-'+mapStyle);ls.set('mm.mapstyle',mapStyle)}
+function applyMapStyle(k){mapStyle=MAPS.some(x=>x[0]===k)?k:'dark';
+  if(mapStyle==='neon'){if(map.hasLayer(baseTiles))map.removeLayer(baseTiles);if(!map.hasLayer(neonTiles))neonTiles.addTo(map)}else{if(map.hasLayer(neonTiles))map.removeLayer(neonTiles);if(!map.hasLayer(baseTiles))baseTiles.addTo(map)}
+  document.body.classList.remove(...MAPS.map(x=>'map-'+x[0]));if(mapStyle!=='dark')document.body.classList.add('map-'+mapStyle);ls.set('mm.mapstyle',mapStyle)}
 applyMapStyle(ls.get('mm.mapstyle','dark'));
 function renderMapStyle(){
   $('mapPick').innerHTML=MAPS.map(([k,n,ic])=>`<button type="button" data-m="${k}" class="${k===mapStyle?'sel':''}"><i class="ti ti-${ic}"></i> ${n}</button>`).join('');
@@ -1370,7 +1385,7 @@ const TR={
 'LETRA DE LOS TEXTOS (SOLO PARA TI)':['TEXT FONT (ONLY FOR YOU)','POLICE DU TEXTE (POUR TOI)'],'Lugar':['Place','Lieu'],'Objetivo':['Objective','Objectif'],
 'Nombre':['Name','Nom'],'Notas (opcional)':['Notes (optional)','Notes (facultatif)'],'MAPA':['MAP','CARTE'],'Mapa':['Map','Carte'],
 'MAPA COMPARTIDO':['SHARED MAP','CARTE PARTAGÉE'],'MARCADOR':['LEADERBOARD','CLASSEMENT'],'MISIONES':['MISSIONS','MISSIONS'],
-'MISIÓN':['MISSION','MISSION'],'MISIÓN CUMPLIDA':['MISSION PASSED','MISSION ACCOMPLIE'],'MISIÓN ABIERTA':['OPEN MISSION','MISSION OUVERTE'],
+'MISIÓN':['MISSION','MISSION'],'MISIÓN CUMPLIDA':['MISSION ACCOMPLISHED','MISSION ACCOMPLIE'],'MISIÓN ABIERTA':['OPEN MISSION','MISSION OUVERTE'],
 'MISIÓN DE EQUIPO':['TEAM MISSION',"MISSION D'ÉQUIPE"],'MISIÓN VENCIDA':['OVERDUE MISSION','MISSION EN RETARD'],'NUEVA MISIÓN':['NEW MISSION','NOUVELLE MISSION'],
 'EDITAR MISIÓN':['EDIT MISSION','MODIFIER LA MISSION'],'MÚSICA':['MUSIC','MUSIQUE'],'NIVEL':['LEVEL','NIVEAU'],'RUTA ACTIVA':['ACTIVE ROUTE','ITINÉRAIRE ACTIF'],
 'Misión abierta: cada quien dice si va o no. Solo los que digan "Voy" pueden cumplirla. Si llega la fecha y nadie se apuntó, desaparece.':
