@@ -413,7 +413,7 @@ button.chip.open{padding:7px 12px}button.chip.open.sel{border-color:var(--sun);b
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "202612200732";
+const APP_VERSION = "20261220073349";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -1072,8 +1072,7 @@ $('profF').addEventListener('submit',async e=>{
 const BGS={
   atardecer:{n:'Atardecer',sky:['#140a24','#2a1050','#5a1a86','#a8278f','#ff2d95','#ff6a4d','#ff9a3d','#ffd23f'],sun:'#ffd23f',glow:'#ff8a3d',far:'#6a2a8f',near:'#140a24',win:'#ffd23f',stars:0},
   noche:{n:'Noche',sky:['#04020a','#0a0518','#140a2c','#24104a','#3a1660','#5a2075','#7a2a80'],moon:true,far:'#2a1450',near:'#07040f',win:'#ffd23f',stars:1},
-  amanecer:{n:'Amanecer',sky:['#1f2a66','#4b4aa8','#8f6cc9','#d58bc9','#ff9ec4','#ffc59e','#ffe7a8'],sun:'#fff3c4',glow:'#ffb36b',far:'#7c6fc4',near:'#2a2150',win:'#ffe7a8',stars:0},
-  fundidora:{n:'Fundidora',sky:['#0d0614','#22102a','#4a1838','#8a2a3f','#d0452f','#ff7a2d','#ffb13d'],sun:'#ffcf5a',glow:'#ff5a2d',far:'#4a1a3c',near:'#0b050e',win:'#ffb13d',stars:.3,fund:true}
+  amanecer:{n:'Amanecer',sky:['#1f2a66','#4b4aa8','#8f6cc9','#d58bc9','#ff9ec4','#ffc59e','#ffe7a8'],sun:'#fff3c4',glow:'#ffb36b',far:'#7c6fc4',near:'#2a2150',win:'#ffe7a8',stars:0}
 };
 const rnd=s=>{const x=Math.sin(s)*10000;return x-Math.floor(x)};
 function sceneSVG(key,uid,W=390){
