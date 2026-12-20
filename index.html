@@ -256,6 +256,13 @@ body.map-aqua .leaflet-container::after{background:linear-gradient(180deg,rgba(2
 body.map-neon .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(.7) contrast(1.3)}
 body.map-neon .leaflet-container::after{background:linear-gradient(160deg,#ff2d95,#9b5cff 50%,#19d3e6);mix-blend-mode:color;opacity:.85}
 body.map-light #map,body.map-gray #map,body.map-vice #map,body.map-aqua #map{background:#e8e4ef}
+body.focusing #routeBar{display:none}
+.leaflet-marker-icon:focus,.leaflet-marker-icon:focus-visible{outline:none}
+@media (min-width:900px){
+  .sheet{left:auto;right:16px;top:118px;bottom:16px;width:430px;max-width:430px;max-height:none;margin:0;border-radius:20px;transform:translateX(calc(100% + 40px))}
+  .sheet.show{transform:none}
+  #preview{left:16px;right:auto;width:420px;margin:0}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -431,7 +438,7 @@ body.map-light #map,body.map-gray #map,body.map-vice #map,body.map-aqua #map{bac
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220074156";
+const APP_VERSION = "20261220074308";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -576,12 +583,17 @@ function focusOn(id){
 function focusAfter(id){
   const m=missions[id];if(!m)return;
   const z=Math.max(map.getZoom(),15),h=map.getSize().y;
-  const c=map.unproject(map.project([m.lat,m.lng],z).add([0,h*.24]),z);
+  /* el punto queda centrado en el espacio libre entre los recuadros de arriba y la hoja de abajo (dejando lugar para la flecha) */
+  const w=map.getSize().x;let tx=w/2,ty;
+  if(innerWidth>=900){tx=(w-446)/2;ty=h/2+30}
+  else{const top=$('hud').getBoundingClientRect().bottom+86,bottom=innerHeight-$('detS').offsetHeight-24;ty=bottom-top>60?(top+bottom)/2:Math.max(top,bottom)}
+  const c=map.unproject(map.project([m.lat,m.lng],z).add([w/2-tx,h/2-ty]),z);
+  document.body.classList.add('focusing');
   map.flyTo(c,z,{duration:.5});
   setTarget(m);heat(id,true);if(markers[id])markers[id].setZIndexOffset(1000);
   placeDim();$('dim').classList.add('on');
 }
-function unfocus(){if(focusId){heat(focusId,false);if(markers[focusId])markers[focusId].setZIndexOffset(0)}focusId=null;$('dim').classList.remove('on');setTarget(null)}
+function unfocus(){document.body.classList.remove('focusing');if(focusId){heat(focusId,false);if(markers[focusId])markers[focusId].setZIndexOffset(0)}focusId=null;$('dim').classList.remove('on');setTarget(null)}
 map.on('move zoom',placeDim);
 
 /* ---------------- HUD ---------------- */
