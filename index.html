@@ -485,7 +485,7 @@ input,textarea,select{touch-action:auto;-webkit-user-select:text;user-select:tex
    ========================================================= */
 /* Dirección del Worker de Cloudflare que manda los avisos (null = sin avisos) */
 /* Versión publicada: la app se recarga sola si hay una más nueva en GitHub */
-const APP_VERSION = "20261220181326";
+const APP_VERSION = "20261220182108";
 const WORKER_URL = "https://grandmap-avisos.diegoruben-delapena.workers.dev";
 const VAPID_PUBLIC = "BAfAU9I8YRj7ngfuDIIaYVJ02MwcaqnbxQtNfs-fzOBFxb_O8w8LRClDYDBiv6v-2Ssb4EBxN7ROQ592RYDf-0Q";
 const FIREBASE_CONFIG = {
@@ -948,8 +948,8 @@ async function saveMission(){
       const id=Date.now().toString(36)+rid(4);
       await B.set(P('missions/'+id),{...data,done:false,by:me,created:Date.now()});
       beep([523,659],.08);toast(selOpen?'Misión abierta publicada':'Nueva misión en el mapa');
-      if(selOpen)notify(Object.keys(members),'Misión abierta',`${myName()}: ${title}. ¿Quién va?`);
-      else notify(Object.keys(selTo),'Nueva misión para ti',`${title} (de ${myName()})`);
+      if(selOpen)notify(Object.keys(members),'Misión abierta: ¿vas?',`${myName()} publicó: ${title}. Toca para decir si vas.`,id);
+      else notify(Object.keys(selTo),'Nueva misión para ti',`${title} (de ${myName()})`,id);
     }
     editing=null;pending=null;clearTmp();closeSheets();
   }catch(err){$('formErr').textContent='No se pudo guardar. Revisa tu conexión.'}
@@ -1018,7 +1018,7 @@ async function startTrip(id){
   const join=othersGoing(m);
   arrived.delete(id);await B.set(P(`missions/${id}/trip/${me}`),{s:Date.now()});
   beep([523,784],.09);toast(join?'Listo, ya saben que vas en camino. Deja la app abierta para avisar cuando llegues.':'Misión iniciada. Deja la app abierta para avisar cuando llegues.');
-  notify(tripPeople(m),join?'Va en camino':'Misión iniciada',join?`${myName()} también va en camino: ${m.title}`:`${myName()} inició la misión: ${m.title}`);
+  notify(tripPeople(m),join?'Va en camino':'Misión iniciada',join?`${myName()} también va en camino: ${m.title}`:`${myName()} inició la misión: ${m.title}`,id);
   locate(()=>{if(myPos&&distM(myPos,m)<150)arrive(id,true)});
   if($('detS').classList.contains('show'))setTimeout(()=>openDetail(id,true),80);
 }
@@ -1026,7 +1026,7 @@ async function arrive(id,auto){
   const m=missions[id];if(!m)return;const t=(m.trip||{})[me];if(t&&t.a||arrived.has(id))return;arrived.add(id);
   await B.set(P(`missions/${id}/trip/${me}`),{s:(t&&t.s)||Date.now(),a:Date.now()});
   beep([659,880,1047],.09);toast(auto?`Llegaste: ${m.title}. Ya les avisé.`:'Listo, ya les avisé que llegaste.');
-  notify(tripPeople(m),'Llegó a la misión',`${myName()} llegó: ${m.title}`);
+  notify(tripPeople(m),'Llegó a la misión',`${myName()} llegó: ${m.title}`,id);
   if($('detS').classList.contains('show')&&focusId===id)setTimeout(()=>openDetail(id,true),80);
 }
 async function setRsvp(id,v){
@@ -1260,10 +1260,10 @@ $('pushBtn').addEventListener('click',async()=>{
   }catch(err){toast('No se pudieron activar los avisos')}
   pushUI();
 });
-function notify(ids,title,body){
+function notify(ids,title,body,mid){
   const targets=others(ids);
   if(!WORKER_URL||!B.live||!targets.length)return;
-  B.token().catch(()=>null).then(token=>fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code,targets,title,body,url:shareUrl(),token})})).catch(()=>{});
+  B.token().catch(()=>null).then(token=>fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code,targets,title,body,url:mid?location.origin+location.pathname+'?m='+encodeURIComponent(mid)+'#'+code:shareUrl(),token})})).catch(()=>{});
 }
 
 /* ---------------- GPS ---------------- */
@@ -1299,6 +1299,7 @@ function toast(msg,btn,fn){
 /* ---------------- entrar / salir de un mapa ---------------- */
 function leave(){unsub.forEach(f=>f());unsub=[];code=null;me=null;members={};missions={};meta={};places={};sharedPlaces={};privPlaces={};reqs={};$('teamBtn').classList.remove('alert');drawMarkers();drawPlaces();ls.set('mm.session',null);history.replaceState(null,'',location.pathname)}
 let prevDone={},prevIds=null,prevMembers=null,prevTrip={};
+let openAsk=new URLSearchParams(location.search).get('m');if(openAsk)history.replaceState(null,'',location.pathname+location.hash);
 async function enter(c,mid){
   unsub.forEach(f=>f());unsub=[];
   code=c;me=mid;prevDone={};prevIds=null;prevMembers=null;prevTrip={};reqs={};prevReqs=null;sharedPlaces={};privPlaces={};stopReq();
@@ -1327,6 +1328,7 @@ async function enter(c,mid){
     prevDone=Object.fromEntries(Object.entries(missions).map(([k,m])=>[k,!!m.done]));prevIds=new Set(Object.keys(missions));
     if(route&&!rtTarget(route.id))clearRoute();else routeActs();
     hud();drawMarkers();if($('listS').classList.contains('show'))renderList();
+    if(openAsk&&missions[openAsk]){const id=openAsk;openAsk=null;setTimeout(()=>openDetail(id),400)}
     if(focusId&&$('detS').classList.contains('show')&&missions[focusId]&&!document.activeElement?.closest?.('#detS button'))placeDim()}));
   if(B.live)unsub.push(B.on(P('req'),v=>{reqs=v||{};
     if(prevReqs)for(const u in reqs)if(!prevReqs[u]){beep([659,880],.08);toast(`${reqs[u].name||'Alguien'} quiere entrar al mapa`,'Ver',()=>{renderTeam();openSheet('teamS')})}
